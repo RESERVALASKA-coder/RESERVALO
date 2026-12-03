@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GastroGestión ALASKA VZLA - Gestión de Reservas y Presupuestos</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- React & React DOM CDNs -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <!-- Babel Compiler for JSX -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <!-- Lucide Icons UMD -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    /* Estilos personalizados adicionales */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useMemo } = React;
+
+    // --- COMPONENTE LOGO ALASKA (SVG VECTORIAL) ---
+    function AlaskaLogo({ className = "h-10 w-auto", variant = "light" }) {
+      const fillColor = variant === "light" ? "#FFFFFF" : "#16386B";
+      const lineColor = variant === "light" ? "#93C5FD" : "#16386B";
+
+      return (
+        <svg viewBox="0 0 520 155" className={className} role="img" aria-label="ALASKA Restaurant - Bar" xmlns="http://www.w3.org/2000/svg">
+          <text x="260" y="30" textAnchor="middle" fill={fillColor} fontSize="16" fontWeight="600" letterSpacing="5.5" fontFamily="Arial, Helvetica, sans-serif">
+            RESTAURANT - BAR
+          </text>
+          <line x1="146" y1="43" x2="374" y2="43" stroke={lineColor} strokeWidth="2.2" />
+          <text x="260" y="124" textAnchor="middle" fill={fillColor} fontSize="86" fontWeight="500" letterSpacing="3" textLength="332" lengthAdjust="spacingAndGlyphs" fontFamily="Georgia, 'Times New Roman', serif">
+            ALASKA
+          </text>
+        </svg>
+      );
+    }
+
+    // --- ESTADOS Y DATOS INICIALES ---
+    const INITIAL_COMPANY_DATA = {
+      name: "Alaska Restaurant & Bar C.A.",
+      legalName: "Alaska Restaurant & Bar C.A.",
+      rif: "J-00094323-0",
+      phone: "0414-9178354",
+      email: "eventos@alaskarestaurant.com",
+      address: "Av. Este 2 entre Sur 23 y Sur 25 Edif Morelos Piso PB Local 3 La Candelaria, Caracas",
+      bcvRate: 930.00,
+      vatPercent: 0,
+      servicePercent: 10,
+      igtfPercent: 3,
+      cashDiscountPercent: 10,
+      terms: "1. Tasa BCV oficial del día a cancelar.\n2. Si cancela en divisa en efectivo recibe un 10% de descuento del total.\n3. Términos de Pago: 70% Anticipo / 30% el día del evento."
+    };
+
+    const INITIAL_FLOORS = [
+      { id: 'fl-1', name: 'Planta Baja', zones: ['Salón Principal', 'Barra Centro'] },
+      { id: 'fl-2', name: 'Terraza VIP', zones: ['Terraza Vista Ávila'] }
+    ];
+
+    const INITIAL_TABLES = [
+      { id: 't-1', code: 'M-01', floorId: 'fl-1', zone: 'Salón Principal', capacity: 4, shape: 'square', x: 50, y: 50 },
+      { id: 't-2', code: 'M-02', floorId: 'fl-1', zone: 'Salón Principal', capacity: 4, shape: 'square', x: 180, y: 50 },
+      { id: 't-3', code: 'M-03', floorId: 'fl-1', zone: 'Salón Principal', capacity: 6, shape: 'rectangle', x: 310, y: 50 },
+      { id: 't-4', code: 'VIP-01', floorId: 'fl-2', zone: 'Terraza Vista Ávila', capacity: 8, shape: 'round', x: 100, y: 100 },
+    ];
+
+    const TODAY_STR = new Date().toISOString().split('T')[0];
+
+    const INITIAL_RESERVATIONS = [
+      {
+        id: 'res-101',
+        clientName: 'JESSICA RIBERA, ARCANIA ANCESTRAL',
+        clientRif: 'V-25532296',
+        clientPhone: '0414-9178354',
+        date: TODAY_STR,
+        startTime: '08:30',
+        endTime: '11:30',
+        guests: 25,
+        perPersonAmount: 10.00,
+        floorId: 'fl-1',
+        tableIds: ['t-1', 't-2', 't-3'],
+        status: 'Confirmada',
+        downPaymentPercent: 70,
+        paidAmountUSD: 198.27,
+        notes: 'RESERVA COFFEE BREAK, 25 PERSONAS Y APROX 40 ACOMPAÑANTES EN CUENTAS INDIVIDUALES',
+        voucherName: 'Comprobante_Pago_Jessica.pdf'
+      }
+    ];
+
+    const INITIAL_QUOTES = [
+      {
+        id: 'COT-00103',
+        reservationId: 'res-101',
+        date: TODAY_STR,
+        paymentMethod: 'TRANSFERENCIA',
+        paymentTerms: '70% ANTICIPO / 30% EVENTO',
+        clientName: 'JESSICA RIBERA, ARCANIA ANCESTRAL',
+        clientRif: 'V-25532296',
+        clientPhone: '0414-9178354',
+        bcvRate: 930.00,
+        notes: 'RESERVA COFFEE BREAK, 25 PERSONAS Y APROXIMADAMENTE 40 ACOMPAÑANTES QUIENES CANCELARAN EN CUENTA INDIVIDUALES',
+        items: [
+          { id: 'i-1', description: 'DESAYUNOS (AREPA O SANDWICH Y CAFE, TE O JUGO YUKERY)', quantity: 25, unitPrice: 10.00 }
+        ],
+        applyService: true,
+        applyIGTF: true,
+        applyCashDiscount: true,
+        advances: [
+          { id: 'adv-1', date: TODAY_STR, amountUSD: 198.27, method: 'TRANSFERENCIA', reference: 'REF-0019283' }
+        ],
+        voucherName: 'Comprobante_Pago_Jessica.pdf'
+      }
+    ];
+
+    // --- FUNCIONES HELPER ---
+    const timeToMinutes = (timeStr) => {
+      if (!timeStr || typeof timeStr !== 'string' || !timeStr.includes(':')) return 0;
+      const parts = timeStr.split(':').map(Number);
+      const h = Number.isFinite(parts[0]) ? parts[0] : 0;
+      const m = Number.isFinite(parts[1]) ? parts[1] : 0;
+      return (h * 60) + m;
+    };
+
+    const generateNextQuoteNumber = (existingQuotes = []) => {
+      let maxNum = 103;
+      existingQuotes.forEach(q => {
+        const match = String(q?.id || '').match(/(\d+)/);
+        if (match) {
+          const parsed = parseInt(match[1], 10);
+          if (Number.isFinite(parsed) && parsed > maxNum) {
+            maxNum = parsed;
+          }
+        }
+      });
+      return `COT-${String(maxNum + 1).padStart(5, '0')}`;
+    };
+
+    const calculateQuoteTotals = (quote, fallbackRate = 930) => {
+      const bcv = Number(quote?.bcvRate) || Number(fallbackRate) || 930;
+      const subtotalUSD = (quote?.items || []).reduce((acc, item) => {
+        const qty = Number(item.quantity) || 0;
+        const price = Number(item.unitPrice) || 0;
+        return acc + (qty * price);
+      }, 0);
+      const service10USD = quote?.applyService ? subtotalUSD * 0.10 : 0;
+      const igtf3USD = quote?.applyIGTF ? subtotalUSD * 0.03 : 0;
+      const grossTotalUSD = subtotalUSD + service10USD + igtf3USD;
+      const cashDiscountUSD = quote?.applyCashDiscount ? grossTotalUSD * 0.10 : 0;
+      const finalTotalUSD = grossTotalUSD - cashDiscountUSD;
+      const finalTotalBCV = finalTotalUSD * bcv;
+
+      return { bcv, subtotalUSD, service10USD, igtf3USD, grossTotalUSD, cashDiscountUSD, finalTotalUSD, finalTotalBCV };
+    };
+
+    const fetchOfficialBCVRate = async () => {
+      const endpoints = [
+        'https://ve.dolarapi.com/v1/dolares/oficial',
+        'https://pydolarve.org/api/v1/dollar?page=bcv'
+      ];
+      for (const url of endpoints) {
+        try {
+          const response = await fetch(url, { cache: 'no-store' });
+          if (!response.ok) continue;
+          const data = await response.json();
+          if (typeof data?.promedio === 'number' && data.promedio > 0) return Number(data.promedio.toFixed(2));
+          if (typeof data?.monitors?.usd?.price === 'number' && data.monitors.usd.price > 0) return Number(data.monitors.usd.price.toFixed(2));
+        } catch (_) {}
+      }
+      return 930.00;
+    };
+
+    // --- COMPONENTE PRINCIPAL ---
+    function App() {
+      const [activeTab, setActiveTab] = useState('reservations');
+      const [company, setCompany] = useState(() => {
+        const saved = localStorage.getItem('gastro_company_gh');
+        return saved ? JSON.parse(saved) : INITIAL_COMPANY_DATA;
+      });
+      const [floors, setFloors] = useState(() => {
+        const saved = localStorage.getItem('gastro_floors_gh');
+        return saved ? JSON.parse(saved) : INITIAL_FLOORS;
+      });
+      const [tables, setTables] = useState(() => {
+        const saved = localStorage.getItem('gastro_tables_gh');
+        return saved ? JSON.parse(saved) : INITIAL_TABLES;
+      });
+      const [reservations, setReservations] = useState(() => {
+        const saved = localStorage.getItem('gastro_reservations_gh');
+        return saved ? JSON.parse(saved) : INITIAL_RESERVATIONS;
+      });
+      const [quotes, setQuotes] = useState(() => {
+        const saved = localStorage.getItem('gastro_quotes_gh');
+        return saved ? JSON.parse(saved) : INITIAL_QUOTES;
+      });
+
+      const [selectedDate, setSelectedDate] = useState(TODAY_STR);
+      const [notification, setNotification] = useState(null);
+      const [newResFromQuoteData, setNewResFromQuoteData] = useState(null);
+      const [isSyncingBCV, setIsSyncingBCV] = useState(false);
+
+      const syncBCVRate = async (silent = false) => {
+        setIsSyncingBCV(true);
+        try {
+          const rate = await fetchOfficialBCVRate();
+          setCompany(prev => ({ ...prev, bcvRate: rate }));
+          setQuotes(prev => prev.map((q, idx) => idx === 0 && !q.manualRate ? { ...q, bcvRate: rate } : q));
+          if (!silent) showNotify(`Tasa BCV sincronizada: Bs. ${rate.toFixed(2)}`);
+        } finally {
+          setIsSyncingBCV(false);
+        }
+      };
+
+      useEffect(() => {
+        syncBCVRate(true);
+      }, []);
+
+      useEffect(() => {
+        localStorage.setItem('gastro_company_gh', JSON.stringify(company));
+        localStorage.setItem('gastro_floors_gh', JSON.stringify(floors));
+        localStorage.setItem('gastro_tables_gh', JSON.stringify(tables));
+        localStorage.setItem('gastro_reservations_gh', JSON.stringify(reservations));
+        localStorage.setItem('gastro_quotes_gh', JSON.stringify(quotes));
+      }, [company, floors, tables, reservations, quotes]);
+
+      const showNotify = (msg, type = 'success') => {
+        setNotification({ msg, type });
+        setTimeout(() => setNotification(null), 3500);
+      };
+
+      const handleExportJSON = () => {
+        const data = { company, floors, tables, reservations, quotes, exportDate: new Date().toISOString() };
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `GastroBackup_${new Date().toISOString().split('T')[0]}.json`;
+        a.click();
+        showNotify("Respaldo descargado exitosamente");
+      };
+
+      const handleImportJSON = (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          try {
+            const data = JSON.parse(event.target.result);
+            if (data.company) setCompany(data.company);
+            if (data.floors) setFloors(data.floors);
+            if (data.tables) setTables(data.tables);
+            if (data.reservations) setReservations(data.reservations);
+            if (data.quotes) setQuotes(data.quotes);
+            showNotify("Datos cargados correctamente");
+          } catch (_) {
+            showNotify("Error al procesar JSON", "error");
+          }
+        };
+        reader.readAsText(file);
+      };
+
+      return (
+        <div className="min-h-screen bg-slate-50 text-slate-800 flex flex-col font-sans antialiased">
+          {/* HEADER PRINCIPAL */}
+          <header className="bg-blue-700 text-white shadow-lg sticky top-0 z-40 border-b border-blue-800">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+              <div className="flex items-center space-x-3">
+                <div className="h-12 px-2.5 rounded-xl bg-blue-900/70 border border-blue-500/60 flex items-center justify-center shadow-md">
+                  <AlaskaLogo className="h-9 w-auto" variant="light" />
+                </div>
+                <div>
+                  <h1 className="text-base sm:text-lg font-bold tracking-tight">{company.name}</h1>
+                  <p className="text-xs text-blue-100 flex items-center space-x-2">
+                    <span>RIF: {company.rif}</span>
+                    <span>•</span>
+                    <a href="https://www.bcv.org.ve" target="_blank" rel="noreferrer" className="bg-blue-800/80 hover:bg-blue-900 px-2 py-0.5 rounded text-amber-300 font-medium inline-flex items-center space-x-1 border border-blue-600">
+                      <span>Tasa BCV Oficial: Bs. {company.bcvRate.toFixed(2)}</span>
+                    </a>
+                    <button type="button" onClick={() => syncBCVRate(false)} className="bg-blue-800/80 hover:bg-blue-900 text-blue-100 px-2 py-0.5 rounded inline-flex items-center space-x-1 border border-blue-600">
+                      <span>{isSyncingBCV ? '...' : 'Actualizar BCV'}</span>
+                    </button>
+                  </p>
+                </div>
+              </div>
+
+              <nav className="hidden md:flex space-x-1 bg-blue-800/60 p-1.5 rounded-xl border border-blue-600">
+                {[
+                  { id: 'reservations', label: 'Reservas' },
+                  { id: 'quotes', label: 'Cotizaciones / Presupuestos' },
+                  { id: 'floorplan', label: 'Croquis Restaurante' },
+                  { id: 'calendar', label: 'Calendario' },
+                  { id: 'settings', label: 'Ajustes Tasa BCV' }
+                ].map(tab => (
+                  <button
+                    key={tab.id}
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                      activeTab === tab.id ? 'bg-white text-blue-800 shadow-md' : 'text-blue-100 hover:bg-blue-600/60'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </nav>
+
+              <div className="flex items-center space-x-2">
+                <button onClick={handleExportJSON} className="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-medium shadow-sm border border-blue-400">
+                  Guardar JSON
+                </button>
+                <label className="px-3 py-1.5 bg-blue-800 hover:bg-blue-900 text-white rounded-lg text-xs cursor-pointer font-medium border border-blue-600">
+                  Cargar JSON
+                  <input type="file" accept=".json" onChange={handleImportJSON} className="hidden" />
+                </label>
+              </div>
+            </div>
+
+            <div className="flex md:hidden overflow-x-auto border-t border-blue-800 p-2 space-x-2 bg-blue-800">
+              {[
+                { id: 'reservations', label: 'Reservas' },
+                { id: 'quotes', label: 'Presupuestos' },
+                { id: 'floorplan', label: 'Croquis' },
+                { id: 'calendar', label: 'Calendario' },
+                { id: 'settings', label: 'Ajustes' }
+              ].map(tab => (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`px-3 py-1 rounded-lg text-xs whitespace-nowrap font-medium ${
+                    activeTab === tab.id ? 'bg-white text-blue-800 font-bold' : 'text-blue-100 bg-blue-700'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          </header>
+
+          {/* NOTIFICACIONES */}
+          {notification && (
+            <div className={`fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl shadow-2xl flex items-center space-x-3 text-xs font-bold border ${
+              notification.type === 'error' ? 'bg-rose-600 text-white border-rose-700' : 'bg-emerald-600 text-white border-emerald-700'
+            }`}>
+              <span>{notification.msg}</span>
+            </div>
+          )}
+
+          {/* CONTENIDO PRINCIPAL */}
+          <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 space-y-6">
+            {activeTab === 'reservations' && (
+              <ReservationsModule 
+                reservations={reservations} 
+                setReservations={setReservations}
+                tables={tables}
+                floors={floors}
+                selectedDate={selectedDate}
+                setSelectedDate={setSelectedDate}
+                showNotify={showNotify}
+                setQuotes={setQuotes}
+                company={company}
+                setActiveTab={setActiveTab}
+                newResFromQuoteData={newResFromQuoteData}
+                setNewResFromQuoteData={setNewResFromQuoteData}
+              />
+            )}
+
+            {activeTab === 'quotes' && (
+              <QuotesModule 
+                quotes={quotes}
+                setQuotes={setQuotes}
+                company={company}
+                showNotify={showNotify}
+                setActiveTab={setActiveTab}
+                setNewResFromQuoteData={setNewResFromQuoteData}
+                syncBCVRate={syncBCVRate}
+                isSyncingBCV={isSyncingBCV}
+              />
+            )}
+
+            {activeTab === 'floorplan' && (
+              <FloorPlanModule 
+                floors={floors} 
+                setFloors={setFloors} 
+                tables={tables} 
+                setTables={setTables}
+                reservations={reservations}
+                selectedDate={selectedDate}
+                showNotify={showNotify}
+              />
+            )}
+
+            {activeTab === 'calendar' && (
+              <CalendarModule 
+                reservations={reservations}
+                selectedDate={selectedDate}
+                setSelectedDate={setSelectedDate}
+                setActiveTab={setActiveTab}
+              />
+            )}
+
+            {activeTab === 'settings' && (
+              <SettingsModule 
+                company={company} 
+                setCompany={setCompany}
+                showNotify={showNotify}
+                syncBCVRate={syncBCVRate}
+                isSyncingBCV={isSyncingBCV}
+              />
+            )}
+          </main>
+        </div>
+      );
+    }
+
+    // --- MÓDULO 1: RESERVAS ---
+    function ReservationsModule({ 
+      reservations, setReservations, tables, floors, selectedDate, setSelectedDate, 
+      showNotify, setQuotes, company, setActiveTab, newResFromQuoteData, setNewResFromQuoteData 
+    }) {
+      const [miniCalMonth, setMiniCalMonth] = useState(() => {
+        const base = new Date(`${selectedDate}T12:00:00`);
+        return new Date(base.getFullYear(), base.getMonth(), 1);
+      });
+
+      const [formData, setFormData] = useState({
+        clientName: '', clientRif: '', clientPhone: '', date: selectedDate,
+        startTime: '08:30', endTime: '11:30', guests: 20, perPersonAmount: 10.00,
+        floorId: floors[0]?.id || '', tableIds: [], status: 'Pendiente',
+        downPaymentPercent: 50, paidAmountUSD: 0, notes: '', voucherName: ''
+      });
+
+      useEffect(() => {
+        if (newResFromQuoteData) {
+          const totals = calculateQuoteTotals(newResFromQuoteData, company.bcvRate);
+          const quoteGuests = Math.max(1, Number(newResFromQuoteData.items?.[0]?.quantity) || 1);
+          const quoteTotalUSD = Number(newResFromQuoteData.quoteTotalUSD ?? totals.finalTotalUSD) || 0;
+          const derivedPerPerson = Number((quoteTotalUSD / quoteGuests).toFixed(2));
+
+          setFormData(prev => ({
+            ...prev,
+            clientName: newResFromQuoteData.clientName || '',
+            clientRif: newResFromQuoteData.clientRif || '',
+            clientPhone: newResFromQuoteData.clientPhone || '',
+            date: newResFromQuoteData.date || selectedDate,
+            notes: newResFromQuoteData.notes || `Generado desde Presupuesto ${newResFromQuoteData.id} (Total: $${quoteTotalUSD.toFixed(2)})`,
+            guests: quoteGuests,
+            perPersonAmount: derivedPerPerson
+          }));
+          if (newResFromQuoteData.date) setSelectedDate(newResFromQuoteData.date);
+          showNotify(`Precargado desde ${newResFromQuoteData.id}`);
+        }
+      }, [newResFromQuoteData]);
+
+      const calendarDays = useMemo(() => {
+        const year = miniCalMonth.getFullYear();
+        const month = miniCalMonth.getMonth();
+        const firstDayIndex = (new Date(year, month, 1).getDay() + 6) % 7;
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        const cells = [];
+        for (let i = 0; i < firstDayIndex; i++) cells.push(null);
+        for (let day = 1; day <= daysInMonth; day++) {
+          const isoDate = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+          cells.push({ day, isoDate, count: reservations.filter(r => r.date === isoDate).length });
+        }
+        return cells;
+      }, [miniCalMonth, reservations]);
+
+      const totalBase = (Number(formData.guests) || 0) * (Number(formData.perPersonAmount) || 0);
+      const service10Percent = totalBase * 0.10;
+      const grandTotalUSD = totalBase + service10Percent;
+      const grandTotalBCV = grandTotalUSD * (Number(company.bcvRate) || 0);
+      const req50PercentUSD = grandTotalUSD * 0.50;
+      const req70PercentUSD = grandTotalUSD * 0.70;
+
+      const handleSubmitReservation = (e) => {
+        e.preventDefault();
+        if (!formData.clientName.trim() || !formData.clientPhone.trim()) {
+          showNotify("Nombre y teléfono requeridos", "error");
+          return;
+        }
+
+        const newRes = {
+          id: `res-${Date.now()}`,
+          ...formData,
+          guests: Number(formData.guests) || 1,
+          perPersonAmount: Number(formData.perPersonAmount) || 0,
+          paidAmountUSD: Number(formData.paidAmountUSD) || 0
+        };
+
+        setReservations([newRes, ...reservations]);
+        setNewResFromQuoteData(null);
+        showNotify("Reserva registrada exitosamente");
+      };
+
+      const handleGenerateQuoteFromRes = (res) => {
+        const totalEvento = Number(((Number(res.guests) || 0) * (Number(res.perPersonAmount) || 0) * 1.10).toFixed(2));
+        setQuotes(prev => {
+          const nextId = generateNextQuoteNumber(prev);
+          const newQuote = {
+            id: nextId, reservationId: res.id, date: res.date, paymentMethod: 'TRANSFERENCIA',
+            paymentTerms: `${res.downPaymentPercent}% ANTICIPO / ${100 - res.downPaymentPercent}% EVENTO`,
+            clientName: res.clientName, clientRif: res.clientRif || 'V-00000000', clientPhone: res.clientPhone,
+            bcvRate: company.bcvRate, notes: res.notes || `Reserva para ${res.guests} personas.`,
+            items: [{ id: `item-${Date.now()}`, description: `CONSUMO Y SERVICIO EVENTO (${res.guests} PERSONAS)`, quantity: res.guests, unitPrice: res.perPersonAmount }],
+            applyService: true, applyIGTF: false, applyCashDiscount: false, quoteTotalUSD: totalEvento, advances: []
+          };
+          showNotify(`Presupuesto ${newQuote.id} creado por $${totalEvento.toFixed(2)}`);
+          return [newQuote, ...prev];
+        });
+        setActiveTab('quotes');
+      };
+
+      return (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div className="lg:col-span-5 space-y-6">
+            {/* MINI CALENDARIO */}
+            <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
+              <div className="flex items-center justify-between border-b pb-2">
+                <h3 className="text-xs font-bold text-blue-700 uppercase">Mini Calendario</h3>
+                <span className="text-xs bg-blue-50 text-blue-700 px-2 py-0.5 rounded-full font-bold">{selectedDate}</span>
+              </div>
+              <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-bold text-slate-400">
+                {['Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sa', 'Do'].map(d => <div key={d}>{d}</div>)}
+              </div>
+              <div className="grid grid-cols-7 gap-1 text-xs">
+                {calendarDays.map((cell, idx) => {
+                  if (!cell) return <div key={idx} className="h-8 bg-slate-50/50 rounded" />;
+                  const isSelected = cell.isoDate === selectedDate;
+                  return (
+                    <button
+                      key={cell.isoDate}
+                      onClick={() => { setSelectedDate(cell.isoDate); setFormData(p => ({ ...p, date: cell.isoDate })); }}
+                      className={`h-8 rounded flex items-center justify-center font-bold text-xs ${
+                        isSelected ? 'bg-blue-700 text-white' : cell.count > 0 ? 'bg-blue-100 text-blue-900' : 'bg-slate-50 text-slate-700'
+                      }`}
+                    >
+                      {cell.day}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* FORMULARIO */}
+            <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
+              <h2 className="text-sm font-bold text-blue-900 border-b pb-2">Registrar Nueva Reserva</h2>
+              <form onSubmit={handleSubmitReservation} className="space-y-3 text-xs">
+                <input type="text" placeholder="Cliente *" value={formData.clientName} onChange={e => setFormData({ ...formData, clientName: e.target.value })} className="w-full bg-slate-50 border p-2 rounded" required />
+                <div className="grid grid-cols-2 gap-2">
+                  <input type="text" placeholder="RIF/Cédula" value={formData.clientRif} onChange={e => setFormData({ ...formData, clientRif: e.target.value })} className="bg-slate-50 border p-2 rounded" />
+                  <input type="text" placeholder="Teléfono *" value={formData.clientPhone} onChange={e => setFormData({ ...formData, clientPhone: e.target.value })} className="bg-slate-50 border p-2 rounded" required />
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  <input type="date" value={formData.date} onChange={e => setFormData({ ...formData, date: e.target.value })} className="bg-slate-50 border p-2 rounded" />
+                  <input type="time" value={formData.startTime} onChange={e => setFormData({ ...formData, startTime: e.target.value })} className="bg-slate-50 border p-2 rounded" />
+                  <input type="time" value={formData.endTime} onChange={e => setFormData({ ...formData, endTime: e.target.value })} className="bg-blue-50 border border-blue-300 p-2 rounded font-bold" />
+                </div>
+                <div className="grid grid-cols-2 gap-2 bg-blue-50 p-2.5 rounded border border-blue-100">
+                  <div>
+                    <label className="block text-slate-600 mb-0.5">Personas</label>
+                    <input type="number" min="1" value={formData.guests} onChange={e => setFormData({ ...formData, guests: parseInt(e.target.value) || 1 })} className="w-full bg-white border p-1.5 rounded font-bold" />
+                  </div>
+                  <div>
+                    <label className="block text-blue-700 mb-0.5">Monto / Personas ($)</label>
+                    <input type="number" step="0.5" value={formData.perPersonAmount} onChange={e => setFormData({ ...formData, perPersonAmount: parseFloat(e.target.value) || 0 })} className="w-full bg-white border p-1.5 rounded font-bold text-blue-900" />
+                  </div>
+                </div>
+
+                <div className="bg-slate-900 text-white p-3 rounded-xl space-y-1 text-xs">
+                  <div className="flex justify-between"><span>Subtotal:</span><span>${totalBase.toFixed(2)}</span></div>
+                  <div className="flex justify-between"><span>+ 10% Servicio del Total:</span><span>+${service10Percent.toFixed(2)}</span></div>
+                  <div className="flex justify-between font-bold text-amber-400 border-t border-slate-700 pt-1 text-sm">
+                    <span>Total Estimado:</span><span>${grandTotalUSD.toFixed(2)}</span>
+                  </div>
+                  <div className="flex justify-between text-[11px] text-blue-300">
+                    <span>En Bs. (BCV):</span><span>Bs. {grandTotalBCV.toFixed(2)}</span>
+                  </div>
+                  <div className="pt-2 border-t border-slate-800 grid grid-cols-2 gap-2">
+                    <button type="button" onClick={() => setFormData({ ...formData, downPaymentPercent: 50, paidAmountUSD: req50PercentUSD })} className="py-1 bg-blue-600 text-white rounded font-bold text-[10px]">
+                      50%: ${req50PercentUSD.toFixed(2)}
+                    </button>
+                    <button type="button" onClick={() => setFormData({ ...formData, downPaymentPercent: 70, paidAmountUSD: req70PercentUSD })} className="py-1 bg-blue-600 text-white rounded font-bold text-[10px]">
+                      70%: ${req70PercentUSD.toFixed(2)}
+                    </button>
+                  </div>
+                </div>
+
+                <button type="submit" className="w-full py-2 bg-blue-700 hover:bg-blue-800 text-white font-bold rounded-xl shadow-md">
+                  Guardar Reserva
+                </button>
+              </form>
+            </div>
+          </div>
+
+          <div className="lg:col-span-7 bg-white border rounded-2xl p-5 shadow-sm space-y-4">
+            <h2 className="text-sm font-bold text-blue-900 border-b pb-2">Reservas Registradas ({reservations.length})</h2>
+            <div className="space-y-3">
+              {reservations.map(res => {
+                const totalWithServ = (res.guests * res.perPersonAmount) * 1.10;
+                return (
+                  <div key={res.id} className="bg-slate-50 border p-4 rounded-xl space-y-2">
+                    <div className="flex justify-between items-start">
+                      <div>
+                        <h4 className="font-bold text-blue-900">{res.clientName}</h4>
+                        <p className="text-xs text-slate-500">{res.clientPhone} • RIF: {res.clientRif}</p>
+                      </div>
+                      <span className="px-2 py-0.5 rounded text-xs font-bold bg-blue-100 text-blue-800">{res.status}</span>
+                    </div>
+                    <div className="grid grid-cols-3 gap-2 text-xs bg-white p-2 rounded border">
+                      <div><span className="text-slate-400 block text-[10px]">HORARIO</span><span className="font-bold">{res.startTime} - {res.endTime}</span></div>
+                      <div><span className="text-slate-400 block text-[10px]">COMENSALES</span><span className="font-bold">{res.guests} p. (${res.perPersonAmount}/p)</span></div>
+                      <div><span className="text-slate-400 block text-[10px]">TOTAL + 10% SERV</span><span className="font-bold text-blue-700">${totalWithServ.toFixed(2)}</span></div>
+                    </div>
+                    <div className="flex justify-between items-center pt-1">
+                      <button onClick={() => handleGenerateQuoteFromRes(res)} className="px-3 py-1 bg-blue-700 text-white rounded text-xs font-bold shadow-sm">
+                        Generar Presupuesto PDF
+                      </button>
+                      <button onClick={() => setReservations(reservations.filter(r => r.id !== res.id))} className="text-rose-600 text-xs font-bold">
+                        Eliminar
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // --- MÓDULO 2: COTIZACIONES ---
+    function QuotesModule({ quotes, setQuotes, company, showNotify, setActiveTab, setNewResFromQuoteData, syncBCVRate, isSyncingBCV }) {
+      const [selectedQuoteId, setSelectedQuoteId] = useState(quotes[0]?.id || null);
+      const activeQuote = quotes.find(q => q.id === selectedQuoteId);
+      const { bcv, subtotalUSD, service10USD, igtf3USD, grossTotalUSD, cashDiscountUSD, finalTotalUSD, finalTotalBCV } = calculateQuoteTotals(activeQuote, company.bcvRate);
+
+      const handlePrintPDF = () => {
+        if (!activeQuote) return;
+        const printWin = window.open('', '_blank');
+        if (!printWin) return;
+        printWin.document.write(`
+          <html>
+            <head><title>Presupuesto ${activeQuote.id}</title></head>
+            <body style="font-family: Arial; padding: 30px; font-size: 12px;">
+              <h2 style="text-align: center; color: #16386B;">${company.name}</h2>
+              <p style="text-align: center;">RIF: ${company.rif} | ${company.address}</p>
+              <h3 style="background: #16386B; color: white; padding: 6px; text-align: center;">PRESUPUESTO N° ${activeQuote.id}</h3>
+              <p><strong>Cliente:</strong> ${activeQuote.clientName} | RIF: ${activeQuote.clientRif}</p>
+              <p><strong>Notas:</strong> ${activeQuote.notes}</p>
+              <table border="1" width="100%" cellSpacing="0" cellPadding="6" style="margin-top: 15px;">
+                <thead><tr style="background: #f1f5f9;"><th>CANT</th><th>DESCRIPCIÓN</th><th>P.U ($)</th><th>TOTAL ($)</th></tr></thead>
+                <tbody>
+                  ${activeQuote.items.map(i => `<tr><td text-align="center">${i.quantity}</td><td>${i.description}</td><td>$${Number(i.unitPrice).toFixed(2)}</td><td>$${(i.quantity * i.unitPrice).toFixed(2)}</td></tr>`).join('')}
+                </tbody>
+              </table>
+              <div style="margin-top: 15px; text-align: right;">
+                <p>SUBTOTAL: $${subtotalUSD.toFixed(2)}</p>
+                <p>10% SERVICIO: $${service10USD.toFixed(2)}</p>
+                <h3 style="color: #16386B;">TOTAL ($): $${grossTotalUSD.toFixed(2)}</h3>
+                <h3>TOTAL EN BOLÍVARES (Tasa BCV Bs. ${bcv.toFixed(2)}): Bs. ${finalTotalBCV.toFixed(2)}</h3>
+              </div>
+            </body>
+          </html>
+        `);
+        printWin.document.close();
+        printWin.focus();
+        setTimeout(() => printWin.print(), 500);
+      };
+
+      return (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div className="lg:col-span-4 bg-white border rounded-2xl p-4 shadow-sm space-y-2">
+            <h3 className="text-xs font-bold text-blue-900 uppercase">Cotizaciones</h3>
+            {quotes.map(q => (
+              <div key={q.id} onClick={() => setSelectedQuoteId(q.id)} className={`p-2.5 rounded-xl border text-xs cursor-pointer ${selectedQuoteId === q.id ? 'bg-blue-50 border-blue-500 font-bold' : 'bg-white'}`}>
+                <div className="flex justify-between"><span>{q.id}</span><span>${calculateQuoteTotals(q, company.bcvRate).finalTotalUSD.toFixed(2)}</span></div>
+                <div className="text-slate-500 truncate">{q.clientName}</div>
+              </div>
+            ))}
+          </div>
+
+          {activeQuote && (
+            <div className="lg:col-span-8 bg-white border rounded-2xl p-6 shadow-sm space-y-4">
+              <div className="flex justify-between items-center border-b pb-3">
+                <span className="bg-blue-700 text-white font-bold text-xs px-3 py-1 rounded-full">PRESUPUESTO N° {activeQuote.id}</span>
+                <button onClick={handlePrintPDF} className="px-3 py-1.5 bg-blue-700 text-white rounded-lg text-xs font-bold">Imprimir PDF</button>
+              </div>
+              <div className="grid grid-cols-2 gap-3 text-xs bg-slate-50 p-3 rounded-xl">
+                <input type="text" value={activeQuote.clientName} onChange={e => setQuotes(quotes.map(q => q.id === activeQuote.id ? { ...q, clientName: e.target.value } : q))} className="bg-white border p-1.5 rounded font-bold" />
+                <input type="text" value={activeQuote.clientRif} onChange={e => setQuotes(quotes.map(q => q.id === activeQuote.id ? { ...q, clientRif: e.target.value } : q))} className="bg-white border p-1.5 rounded" />
+              </div>
+              <div className="bg-slate-900 text-white p-4 rounded-xl text-xs space-y-1">
+                <div className="flex justify-between"><span>SUB TOTAL:</span><span>${subtotalUSD.toFixed(2)}</span></div>
+                <div className="flex justify-between font-bold text-amber-400 border-t pt-1"><span>TOTAL GENERAL ($):</span><span>${grossTotalUSD.toFixed(2)}</span></div>
+                <div className="flex justify-between text-blue-300 font-bold border-t pt-1"><span>TOTAL BOLÍVARES (BCV):</span><span>Bs. {finalTotalBCV.toFixed(2)}</span></div>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    // --- MÓDULO 3: CROQUIS ---
+    function FloorPlanModule({ floors, setFloors, tables, setTables, reservations, selectedDate }) {
+      const [activeFloorId, setActiveFloorId] = useState(floors[0]?.id || 'fl-1');
+      return (
+        <div className="bg-white border rounded-2xl p-6 shadow-sm space-y-4">
+          <div className="flex space-x-2 border-b pb-3">
+            {floors.map(f => (
+              <button key={f.id} onClick={() => setActiveFloorId(f.id)} className={`px-3 py-1 rounded-lg text-xs font-bold ${activeFloorId === f.id ? 'bg-blue-700 text-white' : 'bg-slate-100'}`}>
+                {f.name}
+              </button>
+            ))}
+          </div>
+          <div className="relative h-[380px] w-full border-2 border-dashed border-blue-200 rounded-2xl bg-blue-50/20">
+            {tables.filter(t => t.floorId === activeFloorId).map(tb => (
+              <div key={tb.id} style={{ left: `${tb.x}px`, top: `${tb.y}px` }} className="absolute px-3 py-2 bg-white border-2 border-blue-600 rounded-xl shadow-sm text-xs font-bold text-blue-900">
+                {tb.code} ({tb.capacity}p)
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    // --- MÓDULO 4: CALENDARIO MULTIVISTA ---
+    function CalendarModule({ reservations, selectedDate, setSelectedDate }) {
+      return (
+        <div className="bg-white border rounded-2xl p-6 shadow-sm space-y-4">
+          <h2 className="text-sm font-bold text-blue-900 border-b pb-2">Vista General de Calendario</h2>
+          <div className="space-y-2">
+            {reservations.map(r => (
+              <div key={r.id} className="p-3 bg-blue-50 border border-blue-200 rounded-xl text-xs flex justify-between font-semibold">
+                <span>{r.date} - {r.startTime} | {r.clientName}</span>
+                <span className="text-blue-700 font-bold">{r.guests} pers.</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    // --- MÓDULO 5: AJUSTES BCV ---
+    function SettingsModule({ company, setCompany, showNotify, syncBCVRate }) {
+      return (
+        <div className="max-w-xl mx-auto bg-white border rounded-2xl p-6 shadow-sm space-y-4 text-xs">
+          <h2 className="text-sm font-bold text-blue-900 border-b pb-2">Ajustes Tasa BCV</h2>
+          <div className="bg-blue-50 p-4 rounded-xl space-y-2">
+            <label className="block text-blue-900 font-bold">Tasa Oficial BCV (Bs. / USD)</label>
+            <input type="number" step="0.01" value={company.bcvRate} onChange={e => setCompany({ ...company, bcvRate: parseFloat(e.target.value) || 0 })} className="w-full p-2 border rounded font-bold text-sm bg-white" />
+            <button onClick={() => syncBCVRate(false)} className="w-full py-2 bg-blue-700 text-white rounded font-bold">Sincronizar BCV Ahora</button>
+          </div>
+        </div>
+      );
+    }
+
+    ReactDOM.render(<App />, document.getElementById('root'));
+  </script>
+</body>
+</html>
