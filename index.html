@@ -1,55 +1,177 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>GastroGestión ALASKA VZLA - Gestión de Reservas y Presupuestos</title>
-  <!-- Tailwind CSS CDN -->
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GastroGestión VZLA - Reservas, Croquis y Presupuestos</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- React & React DOM CDNs -->
-  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
-  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
-  <!-- Babel Compiler for JSX -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
   <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
-  <!-- Lucide Icons UMD -->
-  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <style>
-    /* Estilos personalizados adicionales */
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    body {
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-800 font-sans antialiased">
+<body class="bg-slate-50 text-slate-800 antialiased">
   <div id="root"></div>
 
   <script type="text/babel">
     const { useState, useEffect, useMemo } = React;
 
-    // --- COMPONENTE LOGO ALASKA (SVG VECTORIAL) ---
+    // Íconos SVG limpios y autocontenidos para no depender de bundlers externos
+    const IconCalendar = ({ className = "w-4 h-4" }) => (
+      <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/>
+      </svg>
+    );
+    const IconLayoutGrid = ({ className = "w-4 h-4" }) => (
+      <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>
+      </svg>
+    );
+    const IconFileText = ({ className = "w-4 h-4" }) => (
+      <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>
+      </svg>
+    );
+    const IconSettings = ({ className = "w-4 h-4" }) => (
+      <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>
+      </svg>
+    );
+    const IconPlus = ({ className = "w-4 h-4" }) => (
+      <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M5 12h14"/><path d="M12 5v14"/>
+      </svg>
+    );
+    const IconTrash2 = ({ className = "w-4 h-4" }) => (
+      <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/>
+      </svg>
+    );
+    const IconDownload = ({ className = "w-4 h-4" }) => (
+      <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>
+      </svg>
+    );
+    const IconUpload = ({ className = "w-4 h-4" }) => (
+      <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/>
+      </svg>
+    );
+    const IconCheckCircle = ({ className = "w-4 h-4" }) => (
+      <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/>
+      </svg>
+    );
+    const IconAlertTriangle = ({ className = "w-4 h-4" }) => (
+      <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>
+      </svg>
+    );
+    const IconUsers = ({ className = "w-4 h-4" }) => (
+      <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+      </svg>
+    );
+    const IconRefreshCw = ({ className = "w-4 h-4" }) => (
+      <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>
+      </svg>
+    );
+    const IconChevronLeft = ({ className = "w-4 h-4" }) => (
+      <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="m15 18-6-6 6-6"/>
+      </svg>
+    );
+    const IconChevronRight = ({ className = "w-4 h-4" }) => (
+      <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="m9 18 6-6-6-6"/>
+      </svg>
+    );
+    const IconCheck = ({ className = "w-4 h-4" }) => (
+      <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M20 6 9 17l-5-5"/>
+      </svg>
+    );
+    const IconExternalLink = ({ className = "w-4 h-4" }) => (
+      <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+      </svg>
+    );
+    const IconPaperclip = ({ className = "w-4 h-4" }) => (
+      <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
+      </svg>
+    );
+    const IconMove = ({ className = "w-4 h-4" }) => (
+      <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <polyline points="5 9 2 12 5 15"/><polyline points="9 5 12 2 15 5"/><polyline points="15 19 12 22 9 19"/><polyline points="19 9 22 12 19 15"/><line x1="2" x2="22" y1="12" y2="12"/><line x1="12" x2="12" y1="2" y2="22"/>
+      </svg>
+    );
+
+    // Logo SVG vectorial de ALASKA - RESTAURANT - BAR
     function AlaskaLogo({ className = "h-10 w-auto", variant = "light" }) {
       const fillColor = variant === "light" ? "#FFFFFF" : "#16386B";
       const lineColor = variant === "light" ? "#93C5FD" : "#16386B";
 
       return (
-        <svg viewBox="0 0 520 155" className={className} role="img" aria-label="ALASKA Restaurant - Bar" xmlns="http://www.w3.org/2000/svg">
-          <text x="260" y="30" textAnchor="middle" fill={fillColor} fontSize="16" fontWeight="600" letterSpacing="5.5" fontFamily="Arial, Helvetica, sans-serif">
+        <svg
+          viewBox="0 0 520 155"
+          className={className}
+          role="img"
+          aria-label="ALASKA Restaurant - Bar"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <text
+            x="260"
+            y="30"
+            textAnchor="middle"
+            fill={fillColor}
+            fontSize="16"
+            fontWeight="600"
+            letterSpacing="5.5"
+            fontFamily="Arial, Helvetica, sans-serif"
+          >
             RESTAURANT - BAR
           </text>
-          <line x1="146" y1="43" x2="374" y2="43" stroke={lineColor} strokeWidth="2.2" />
-          <text x="260" y="124" textAnchor="middle" fill={fillColor} fontSize="86" fontWeight="500" letterSpacing="3" textLength="332" lengthAdjust="spacingAndGlyphs" fontFamily="Georgia, 'Times New Roman', serif">
+          <line
+            x1="146"
+            y1="43"
+            x2="374"
+            y2="43"
+            stroke={lineColor}
+            strokeWidth="2.2"
+          />
+          <text
+            x="260"
+            y="124"
+            textAnchor="middle"
+            fill={fillColor}
+            fontSize="86"
+            fontWeight="500"
+            letterSpacing="3"
+            textLength="332"
+            lengthAdjust="spacingAndGlyphs"
+            fontFamily="Georgia, 'Times New Roman', serif"
+          >
             ALASKA
           </text>
         </svg>
       );
     }
 
-    // --- ESTADOS Y DATOS INICIALES ---
+    // --- CONFIGURACIÓN ESTRUCTURA DE DATOS INICIAL ---
     const INITIAL_COMPANY_DATA = {
-      name: "Alaska Restaurant & Bar C.A.",
-      legalName: "Alaska Restaurant & Bar C.A.",
+      name: "Tostadas El Batacazo C.A.",
+      legalName: "Tasca-Restaurant El Batacazo C.A.",
       rif: "J-00094323-0",
       phone: "0414-9178354",
-      email: "eventos@alaskarestaurant.com",
+      email: "eventos@elbatacazo.com",
       address: "Av. Este 2 entre Sur 23 y Sur 25 Edif Morelos Piso PB Local 3 La Candelaria, Caracas",
       bcvRate: 930.00,
       vatPercent: 0,
@@ -119,7 +241,6 @@
       }
     ];
 
-    // --- FUNCIONES HELPER ---
     const timeToMinutes = (timeStr) => {
       if (!timeStr || typeof timeStr !== 'string' || !timeStr.includes(':')) return 0;
       const parts = timeStr.split(':').map(Number);
@@ -156,7 +277,16 @@
       const finalTotalUSD = grossTotalUSD - cashDiscountUSD;
       const finalTotalBCV = finalTotalUSD * bcv;
 
-      return { bcv, subtotalUSD, service10USD, igtf3USD, grossTotalUSD, cashDiscountUSD, finalTotalUSD, finalTotalBCV };
+      return {
+        bcv,
+        subtotalUSD,
+        service10USD,
+        igtf3USD,
+        grossTotalUSD,
+        cashDiscountUSD,
+        finalTotalUSD,
+        finalTotalBCV
+      };
     };
 
     const fetchOfficialBCVRate = async () => {
@@ -164,39 +294,46 @@
         'https://ve.dolarapi.com/v1/dolares/oficial',
         'https://pydolarve.org/api/v1/dollar?page=bcv'
       ];
+
       for (const url of endpoints) {
         try {
           const response = await fetch(url, { cache: 'no-store' });
           if (!response.ok) continue;
           const data = await response.json();
-          if (typeof data?.promedio === 'number' && data.promedio > 0) return Number(data.promedio.toFixed(2));
-          if (typeof data?.monitors?.usd?.price === 'number' && data.monitors.usd.price > 0) return Number(data.monitors.usd.price.toFixed(2));
-        } catch (_) {}
+
+          if (typeof data?.promedio === 'number' && data.promedio > 0) {
+            return Number(data.promedio.toFixed(2));
+          }
+          if (typeof data?.monitors?.usd?.price === 'number' && data.monitors.usd.price > 0) {
+            return Number(data.monitors.usd.price.toFixed(2));
+          }
+        } catch (_) {
+          // Continuar al siguiente endpoint
+        }
       }
       return 930.00;
     };
 
-    // --- COMPONENTE PRINCIPAL ---
     function App() {
       const [activeTab, setActiveTab] = useState('reservations');
       const [company, setCompany] = useState(() => {
-        const saved = localStorage.getItem('gastro_company_gh');
+        const saved = localStorage.getItem('gastro_company_v2');
         return saved ? JSON.parse(saved) : INITIAL_COMPANY_DATA;
       });
       const [floors, setFloors] = useState(() => {
-        const saved = localStorage.getItem('gastro_floors_gh');
+        const saved = localStorage.getItem('gastro_floors_v2');
         return saved ? JSON.parse(saved) : INITIAL_FLOORS;
       });
       const [tables, setTables] = useState(() => {
-        const saved = localStorage.getItem('gastro_tables_gh');
+        const saved = localStorage.getItem('gastro_tables_v2');
         return saved ? JSON.parse(saved) : INITIAL_TABLES;
       });
       const [reservations, setReservations] = useState(() => {
-        const saved = localStorage.getItem('gastro_reservations_gh');
+        const saved = localStorage.getItem('gastro_reservations_v2');
         return saved ? JSON.parse(saved) : INITIAL_RESERVATIONS;
       });
       const [quotes, setQuotes] = useState(() => {
-        const saved = localStorage.getItem('gastro_quotes_gh');
+        const saved = localStorage.getItem('gastro_quotes_v2');
         return saved ? JSON.parse(saved) : INITIAL_QUOTES;
       });
 
@@ -211,7 +348,9 @@
           const rate = await fetchOfficialBCVRate();
           setCompany(prev => ({ ...prev, bcvRate: rate }));
           setQuotes(prev => prev.map((q, idx) => idx === 0 && !q.manualRate ? { ...q, bcvRate: rate } : q));
-          if (!silent) showNotify(`Tasa BCV sincronizada: Bs. ${rate.toFixed(2)}`);
+          if (!silent) {
+            showNotify(`Tasa BCV sincronizada: Bs. ${rate.toFixed(2)}`);
+          }
         } finally {
           setIsSyncingBCV(false);
         }
@@ -219,14 +358,16 @@
 
       useEffect(() => {
         syncBCVRate(true);
+        const interval = setInterval(() => syncBCVRate(true), 30 * 60 * 1000);
+        return () => clearInterval(interval);
       }, []);
 
       useEffect(() => {
-        localStorage.setItem('gastro_company_gh', JSON.stringify(company));
-        localStorage.setItem('gastro_floors_gh', JSON.stringify(floors));
-        localStorage.setItem('gastro_tables_gh', JSON.stringify(tables));
-        localStorage.setItem('gastro_reservations_gh', JSON.stringify(reservations));
-        localStorage.setItem('gastro_quotes_gh', JSON.stringify(quotes));
+        localStorage.setItem('gastro_company_v2', JSON.stringify(company));
+        localStorage.setItem('gastro_floors_v2', JSON.stringify(floors));
+        localStorage.setItem('gastro_tables_v2', JSON.stringify(tables));
+        localStorage.setItem('gastro_reservations_v2', JSON.stringify(reservations));
+        localStorage.setItem('gastro_quotes_v2', JSON.stringify(quotes));
       }, [company, floors, tables, reservations, quotes]);
 
       const showNotify = (msg, type = 'success') => {
@@ -267,7 +408,6 @@
 
       return (
         <div className="min-h-screen bg-slate-50 text-slate-800 flex flex-col font-sans antialiased">
-          {/* HEADER PRINCIPAL */}
           <header className="bg-blue-700 text-white shadow-lg sticky top-0 z-40 border-b border-blue-800">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
               <div className="flex items-center space-x-3">
@@ -279,11 +419,23 @@
                   <p className="text-xs text-blue-100 flex items-center space-x-2">
                     <span>RIF: {company.rif}</span>
                     <span>•</span>
-                    <a href="https://www.bcv.org.ve" target="_blank" rel="noreferrer" className="bg-blue-800/80 hover:bg-blue-900 px-2 py-0.5 rounded text-amber-300 font-medium inline-flex items-center space-x-1 border border-blue-600">
+                    <a 
+                      href="https://www.bcv.org.ve" 
+                      target="_blank" 
+                      rel="noreferrer"
+                      className="bg-blue-800/80 hover:bg-blue-900 px-2 py-0.5 rounded text-amber-300 font-medium inline-flex items-center space-x-1 border border-blue-600"
+                    >
                       <span>Tasa BCV Oficial: Bs. {company.bcvRate.toFixed(2)}</span>
+                      <IconExternalLink className="w-3 h-3" />
                     </a>
-                    <button type="button" onClick={() => syncBCVRate(false)} className="bg-blue-800/80 hover:bg-blue-900 text-blue-100 px-2 py-0.5 rounded inline-flex items-center space-x-1 border border-blue-600">
-                      <span>{isSyncingBCV ? '...' : 'Actualizar BCV'}</span>
+                    <button
+                      type="button"
+                      onClick={() => syncBCVRate(false)}
+                      title="Actualizar tasa BCV automáticamente"
+                      className="bg-blue-800/80 hover:bg-blue-900 text-blue-100 px-2 py-0.5 rounded inline-flex items-center space-x-1 border border-blue-600"
+                    >
+                      <IconRefreshCw className={`w-3 h-3 ${isSyncingBCV ? 'animate-spin' : ''}`} />
+                      <span className="hidden sm:inline">{isSyncingBCV ? 'Sincronizando...' : 'Actualizar BCV'}</span>
                     </button>
                   </p>
                 </div>
@@ -291,30 +443,42 @@
 
               <nav className="hidden md:flex space-x-1 bg-blue-800/60 p-1.5 rounded-xl border border-blue-600">
                 {[
-                  { id: 'reservations', label: 'Reservas' },
-                  { id: 'quotes', label: 'Cotizaciones / Presupuestos' },
-                  { id: 'floorplan', label: 'Croquis Restaurante' },
-                  { id: 'calendar', label: 'Calendario' },
-                  { id: 'settings', label: 'Ajustes Tasa BCV' }
-                ].map(tab => (
-                  <button
-                    key={tab.id}
-                    onClick={() => setActiveTab(tab.id)}
-                    className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                      activeTab === tab.id ? 'bg-white text-blue-800 shadow-md' : 'text-blue-100 hover:bg-blue-600/60'
-                    }`}
-                  >
-                    {tab.label}
-                  </button>
-                ))}
+                  { id: 'reservations', label: 'Reservas', renderIcon: () => <IconUsers className="w-4 h-4" /> },
+                  { id: 'quotes', label: 'Cotizaciones / Presupuestos', renderIcon: () => <IconFileText className="w-4 h-4" /> },
+                  { id: 'floorplan', label: 'Croquis Restaurante', renderIcon: () => <IconLayoutGrid className="w-4 h-4" /> },
+                  { id: 'calendar', label: 'Calendario', renderIcon: () => <IconCalendar className="w-4 h-4" /> },
+                  { id: 'settings', label: 'Ajustes Tasa BCV', renderIcon: () => <IconSettings className="w-4 h-4" /> }
+                ].map(tab => {
+                  const active = activeTab === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      onClick={() => setActiveTab(tab.id)}
+                      className={`flex items-center space-x-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                        active 
+                          ? 'bg-white text-blue-800 shadow-md' 
+                          : 'text-blue-100 hover:bg-blue-600/60'
+                      }`}
+                    >
+                      {tab.renderIcon()}
+                      <span>{tab.label}</span>
+                    </button>
+                  );
+                })}
               </nav>
 
               <div className="flex items-center space-x-2">
-                <button onClick={handleExportJSON} className="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-medium shadow-sm border border-blue-400">
-                  Guardar JSON
+                <button 
+                  onClick={handleExportJSON}
+                  title="Guardar / Descargar Backup JSON"
+                  className="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs flex items-center space-x-1 border border-blue-400 font-medium shadow-sm"
+                >
+                  <IconDownload className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Guardar JSON</span>
                 </button>
-                <label className="px-3 py-1.5 bg-blue-800 hover:bg-blue-900 text-white rounded-lg text-xs cursor-pointer font-medium border border-blue-600">
-                  Cargar JSON
+                <label className="px-3 py-1.5 bg-blue-800 hover:bg-blue-900 text-white rounded-lg text-xs cursor-pointer flex items-center space-x-1 border border-blue-600 font-medium">
+                  <IconUpload className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Cargar JSON</span>
                   <input type="file" accept=".json" onChange={handleImportJSON} className="hidden" />
                 </label>
               </div>
@@ -341,16 +505,15 @@
             </div>
           </header>
 
-          {/* NOTIFICACIONES */}
           {notification && (
             <div className={`fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl shadow-2xl flex items-center space-x-3 text-xs font-bold border ${
               notification.type === 'error' ? 'bg-rose-600 text-white border-rose-700' : 'bg-emerald-600 text-white border-emerald-700'
             }`}>
+              {notification.type === 'error' ? <IconAlertTriangle className="w-4 h-4" /> : <IconCheckCircle className="w-4 h-4" />}
               <span>{notification.msg}</span>
             </div>
           )}
 
-          {/* CONTENIDO PRINCIPAL */}
           <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 space-y-6">
             {activeTab === 'reservations' && (
               <ReservationsModule 
@@ -417,7 +580,6 @@
       );
     }
 
-    // --- MÓDULO 1: RESERVAS ---
     function ReservationsModule({ 
       reservations, setReservations, tables, floors, selectedDate, setSelectedDate, 
       showNotify, setQuotes, company, setActiveTab, newResFromQuoteData, setNewResFromQuoteData 
@@ -428,10 +590,21 @@
       });
 
       const [formData, setFormData] = useState({
-        clientName: '', clientRif: '', clientPhone: '', date: selectedDate,
-        startTime: '08:30', endTime: '11:30', guests: 20, perPersonAmount: 10.00,
-        floorId: floors[0]?.id || '', tableIds: [], status: 'Pendiente',
-        downPaymentPercent: 50, paidAmountUSD: 0, notes: '', voucherName: ''
+        clientName: '',
+        clientRif: '',
+        clientPhone: '',
+        date: selectedDate,
+        startTime: '08:30',
+        endTime: '11:30',
+        guests: 20,
+        perPersonAmount: 10.00,
+        floorId: floors[0]?.id || '',
+        tableIds: [],
+        status: 'Pendiente',
+        downPaymentPercent: 50,
+        paidAmountUSD: 0,
+        notes: '',
+        voucherName: ''
       });
 
       useEffect(() => {
@@ -451,10 +624,19 @@
             guests: quoteGuests,
             perPersonAmount: derivedPerPerson
           }));
-          if (newResFromQuoteData.date) setSelectedDate(newResFromQuoteData.date);
-          showNotify(`Precargado desde ${newResFromQuoteData.id}`);
+          if (newResFromQuoteData.date) {
+            setSelectedDate(newResFromQuoteData.date);
+          }
+          showNotify(`Datos y total ($${quoteTotalUSD.toFixed(2)}) precargados desde ${newResFromQuoteData.id}`);
         }
       }, [newResFromQuoteData]);
+
+      useEffect(() => {
+        const base = new Date(`${selectedDate}T12:00:00`);
+        if (!Number.isNaN(base.getTime())) {
+          setMiniCalMonth(new Date(base.getFullYear(), base.getMonth(), 1));
+        }
+      }, [selectedDate]);
 
       const calendarDays = useMemo(() => {
         const year = miniCalMonth.getFullYear();
@@ -462,13 +644,21 @@
         const firstDayIndex = (new Date(year, month, 1).getDay() + 6) % 7;
         const daysInMonth = new Date(year, month + 1, 0).getDate();
         const cells = [];
+
         for (let i = 0; i < firstDayIndex; i++) cells.push(null);
         for (let day = 1; day <= daysInMonth; day++) {
-          const isoDate = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-          cells.push({ day, isoDate, count: reservations.filter(r => r.date === isoDate).length });
+          const mm = String(month + 1).padStart(2, '0');
+          const dd = String(day).padStart(2, '0');
+          const isoDate = `${year}-${mm}-${dd}`;
+          const dayReservations = reservations.filter(r => r.date === isoDate);
+          cells.push({ day, isoDate, count: dayReservations.length });
         }
         return cells;
       }, [miniCalMonth, reservations]);
+
+      const monthLabel = useMemo(() => {
+        return miniCalMonth.toLocaleDateString('es-VE', { month: 'long', year: 'numeric' });
+      }, [miniCalMonth]);
 
       const totalBase = (Number(formData.guests) || 0) * (Number(formData.perPersonAmount) || 0);
       const service10Percent = totalBase * 0.10;
@@ -477,10 +667,52 @@
       const req50PercentUSD = grandTotalUSD * 0.50;
       const req70PercentUSD = grandTotalUSD * 0.70;
 
+      const availableTablesForFloor = useMemo(() => {
+        return tables.filter(t => !formData.floorId || t.floorId === formData.floorId);
+      }, [tables, formData.floorId]);
+
+      const handleToggleTableSelect = (tableId) => {
+        setFormData(prev => {
+          const exists = prev.tableIds.includes(tableId);
+          return {
+            ...prev,
+            tableIds: exists ? prev.tableIds.filter(id => id !== tableId) : [...prev.tableIds, tableId]
+          };
+        });
+      };
+
+      const handleVoucherUpload = (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        setFormData(prev => ({ ...prev, voucherName: file.name }));
+        showNotify(`Comprobante adjuntado: ${file.name}`);
+      };
+
       const handleSubmitReservation = (e) => {
         e.preventDefault();
         if (!formData.clientName.trim() || !formData.clientPhone.trim()) {
-          showNotify("Nombre y teléfono requeridos", "error");
+          showNotify("Completa al menos el nombre del cliente y el teléfono", "error");
+          return;
+        }
+
+        const startMin = timeToMinutes(formData.startTime);
+        const endMin = timeToMinutes(formData.endTime);
+        if (endMin <= startMin) {
+          showNotify("La hora final debe ser posterior a la hora de inicio", "error");
+          return;
+        }
+
+        const conflict = reservations.some(r => {
+          if (r.date !== formData.date || r.status === 'Cancelada') return false;
+          const rStart = timeToMinutes(r.startTime);
+          const rEnd = timeToMinutes(r.endTime);
+          const overlapsTime = startMin < rEnd && endMin > rStart;
+          const overlapsTable = r.tableIds.some(tid => formData.tableIds.includes(tid));
+          return overlapsTime && overlapsTable;
+        });
+
+        if (conflict) {
+          showNotify("Conflicto de horario en una o más mesas seleccionadas", "error");
           return;
         }
 
@@ -495,21 +727,57 @@
         setReservations([newRes, ...reservations]);
         setNewResFromQuoteData(null);
         showNotify("Reserva registrada exitosamente");
+
+        setFormData({
+          clientName: '',
+          clientRif: '',
+          clientPhone: '',
+          date: selectedDate,
+          startTime: '12:00',
+          endTime: '15:00',
+          guests: 4,
+          perPersonAmount: 10.00,
+          floorId: floors[0]?.id || '',
+          tableIds: [],
+          status: 'Pendiente',
+          downPaymentPercent: 50,
+          paidAmountUSD: 0,
+          notes: '',
+          voucherName: ''
+        });
       };
 
       const handleGenerateQuoteFromRes = (res) => {
-        const totalEvento = Number(((Number(res.guests) || 0) * (Number(res.perPersonAmount) || 0) * 1.10).toFixed(2));
+        const totalEventoConServicio = Number(((Number(res.guests) || 0) * (Number(res.perPersonAmount) || 0) * 1.10).toFixed(2));
         setQuotes(prev => {
-          const nextId = generateNextQuoteNumber(prev);
+          const nextQuoteId = generateNextQuoteNumber(prev);
           const newQuote = {
-            id: nextId, reservationId: res.id, date: res.date, paymentMethod: 'TRANSFERENCIA',
+            id: nextQuoteId,
+            reservationId: res.id,
+            date: res.date,
+            paymentMethod: 'TRANSFERENCIA',
             paymentTerms: `${res.downPaymentPercent}% ANTICIPO / ${100 - res.downPaymentPercent}% EVENTO`,
-            clientName: res.clientName, clientRif: res.clientRif || 'V-00000000', clientPhone: res.clientPhone,
-            bcvRate: company.bcvRate, notes: res.notes || `Reserva para ${res.guests} personas.`,
-            items: [{ id: `item-${Date.now()}`, description: `CONSUMO Y SERVICIO EVENTO (${res.guests} PERSONAS)`, quantity: res.guests, unitPrice: res.perPersonAmount }],
-            applyService: true, applyIGTF: false, applyCashDiscount: false, quoteTotalUSD: totalEvento, advances: []
+            clientName: res.clientName,
+            clientRif: res.clientRif || 'V-00000000',
+            clientPhone: res.clientPhone,
+            bcvRate: company.bcvRate,
+            notes: res.notes || `Reserva para ${res.guests} personas. Horario ${res.startTime} a ${res.endTime}`,
+            items: [
+              { 
+                id: `item-${Date.now()}-${Math.floor(Math.random() * 1000)}`, 
+                description: `CONSUMO Y SERVICIO EVENTO RESTAURANTE (${res.guests} PERSONAS)`, 
+                quantity: res.guests, 
+                unitPrice: res.perPersonAmount 
+              }
+            ],
+            applyService: true,
+            applyIGTF: false,
+            applyCashDiscount: false,
+            quoteTotalUSD: totalEventoConServicio,
+            advances: [],
+            voucherName: res.voucherName
           };
-          showNotify(`Presupuesto ${newQuote.id} creado por $${totalEvento.toFixed(2)}`);
+          showNotify(`Presupuesto ${newQuote.id} creado por $${totalEventoConServicio.toFixed(2)}`);
           return [newQuote, ...prev];
         });
         setActiveTab('quotes');
@@ -518,155 +786,610 @@
       return (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div className="lg:col-span-5 space-y-6">
-            {/* MINI CALENDARIO */}
             <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
-              <div className="flex items-center justify-between border-b pb-2">
-                <h3 className="text-xs font-bold text-blue-700 uppercase">Mini Calendario</h3>
-                <span className="text-xs bg-blue-50 text-blue-700 px-2 py-0.5 rounded-full font-bold">{selectedDate}</span>
+              <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-blue-700 flex items-center space-x-2">
+                  <IconCalendar className="w-4 h-4" />
+                  <span>Mini Calendario Interactivo</span>
+                </h3>
+                <span className="text-xs bg-blue-50 text-blue-700 px-2.5 py-1 rounded-full font-bold">
+                  {selectedDate}
+                </span>
               </div>
+
+              <div className="flex items-center justify-between bg-blue-50/70 px-3 py-2 rounded-xl border border-blue-100">
+                <button
+                  type="button"
+                  onClick={() => setMiniCalMonth(prev => new Date(prev.getFullYear(), prev.getMonth() - 1, 1))}
+                  className="p-1.5 rounded-lg bg-white text-blue-700 hover:bg-blue-100 border border-blue-200"
+                >
+                  <IconChevronLeft className="w-4 h-4" />
+                </button>
+                <span className="text-xs font-bold text-blue-900 capitalize">{monthLabel}</span>
+                <button
+                  type="button"
+                  onClick={() => setMiniCalMonth(prev => new Date(prev.getFullYear(), prev.getMonth() + 1, 1))}
+                  className="p-1.5 rounded-lg bg-white text-blue-700 hover:bg-blue-100 border border-blue-200"
+                >
+                  <IconChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+
               <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-bold text-slate-400">
-                {['Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sa', 'Do'].map(d => <div key={d}>{d}</div>)}
+                {['Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sa', 'Do'].map(d => (
+                  <div key={d} className="py-1">{d}</div>
+                ))}
               </div>
+
               <div className="grid grid-cols-7 gap-1 text-xs">
                 {calendarDays.map((cell, idx) => {
-                  if (!cell) return <div key={idx} className="h-8 bg-slate-50/50 rounded" />;
+                  if (!cell) return <div key={`empty-${idx}`} className="h-9 rounded-lg bg-slate-50/50" />;
                   const isSelected = cell.isoDate === selectedDate;
                   return (
                     <button
+                      type="button"
                       key={cell.isoDate}
-                      onClick={() => { setSelectedDate(cell.isoDate); setFormData(p => ({ ...p, date: cell.isoDate })); }}
-                      className={`h-8 rounded flex items-center justify-center font-bold text-xs ${
-                        isSelected ? 'bg-blue-700 text-white' : cell.count > 0 ? 'bg-blue-100 text-blue-900' : 'bg-slate-50 text-slate-700'
+                      onClick={() => {
+                        setSelectedDate(cell.isoDate);
+                        setFormData(prev => ({ ...prev, date: cell.isoDate }));
+                      }}
+                      className={`h-9 rounded-lg border flex flex-col items-center justify-center transition-all relative ${
+                        isSelected
+                          ? 'bg-blue-700 text-white border-blue-800 font-bold shadow-sm'
+                          : cell.count > 0
+                            ? 'bg-blue-50 text-blue-900 border-blue-300 font-bold hover:bg-blue-100'
+                            : 'bg-white text-slate-700 border-slate-200 hover:border-blue-300 hover:bg-blue-50/40'
                       }`}
                     >
-                      {cell.day}
+                      <span className="leading-none">{cell.day}</span>
+                      {cell.count > 0 && (
+                        <span className={`text-[9px] leading-none mt-0.5 px-1 rounded-full ${
+                          isSelected ? 'bg-white text-blue-700' : 'bg-blue-600 text-white'
+                        }`}>
+                          {cell.count}
+                        </span>
+                      )}
                     </button>
                   );
                 })}
               </div>
+
+              <div className="flex items-center space-x-2 pt-1">
+                <label className="text-xs text-slate-500 font-medium whitespace-nowrap">Fecha exacta:</label>
+                <input 
+                  type="date"
+                  value={selectedDate}
+                  onChange={(e) => {
+                    if (!e.target.value) return;
+                    setSelectedDate(e.target.value);
+                    setFormData(prev => ({ ...prev, date: e.target.value }));
+                  }}
+                  className="bg-blue-50 border border-blue-200 rounded-lg px-3 py-1.5 text-xs text-blue-800 font-bold focus:outline-none focus:ring-2 focus:ring-blue-500 w-full"
+                />
+              </div>
+
+              <div className="flex justify-between items-center text-xs text-slate-600 bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+                <span>Reservas en {selectedDate}:</span>
+                <span className="font-bold text-blue-700 bg-blue-100 px-2 py-0.5 rounded-full">
+                  {reservations.filter(r => r.date === selectedDate).length} reservas
+                </span>
+              </div>
             </div>
 
-            {/* FORMULARIO */}
-            <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
-              <h2 className="text-sm font-bold text-blue-900 border-b pb-2">Registrar Nueva Reserva</h2>
+            <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h2 className="text-sm font-bold text-blue-900 flex items-center space-x-2">
+                  <IconPlus className="w-4 h-4 text-blue-600" />
+                  <span>Registrar Nueva Reserva</span>
+                </h2>
+                {newResFromQuoteData && (
+                  <span className="bg-amber-100 text-amber-800 text-[10px] font-bold px-2 py-0.5 rounded-full">
+                    Desde Cotización
+                  </span>
+                )}
+              </div>
+
               <form onSubmit={handleSubmitReservation} className="space-y-3 text-xs">
-                <input type="text" placeholder="Cliente *" value={formData.clientName} onChange={e => setFormData({ ...formData, clientName: e.target.value })} className="w-full bg-slate-50 border p-2 rounded" required />
-                <div className="grid grid-cols-2 gap-2">
-                  <input type="text" placeholder="RIF/Cédula" value={formData.clientRif} onChange={e => setFormData({ ...formData, clientRif: e.target.value })} className="bg-slate-50 border p-2 rounded" />
-                  <input type="text" placeholder="Teléfono *" value={formData.clientPhone} onChange={e => setFormData({ ...formData, clientPhone: e.target.value })} className="bg-slate-50 border p-2 rounded" required />
-                </div>
-                <div className="grid grid-cols-3 gap-2">
-                  <input type="date" value={formData.date} onChange={e => setFormData({ ...formData, date: e.target.value })} className="bg-slate-50 border p-2 rounded" />
-                  <input type="time" value={formData.startTime} onChange={e => setFormData({ ...formData, startTime: e.target.value })} className="bg-slate-50 border p-2 rounded" />
-                  <input type="time" value={formData.endTime} onChange={e => setFormData({ ...formData, endTime: e.target.value })} className="bg-blue-50 border border-blue-300 p-2 rounded font-bold" />
-                </div>
-                <div className="grid grid-cols-2 gap-2 bg-blue-50 p-2.5 rounded border border-blue-100">
+                <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-slate-600 mb-0.5">Personas</label>
-                    <input type="number" min="1" value={formData.guests} onChange={e => setFormData({ ...formData, guests: parseInt(e.target.value) || 1 })} className="w-full bg-white border p-1.5 rounded font-bold" />
+                    <label className="block text-slate-600 mb-1 font-semibold">Cliente *</label>
+                    <input 
+                      type="text" 
+                      placeholder="Ej. Jessica Ribera"
+                      value={formData.clientName}
+                      onChange={e => setFormData({ ...formData, clientName: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2 text-slate-800 focus:outline-none focus:border-blue-500"
+                      required
+                    />
                   </div>
                   <div>
-                    <label className="block text-blue-700 mb-0.5">Monto / Personas ($)</label>
-                    <input type="number" step="0.5" value={formData.perPersonAmount} onChange={e => setFormData({ ...formData, perPersonAmount: parseFloat(e.target.value) || 0 })} className="w-full bg-white border p-1.5 rounded font-bold text-blue-900" />
+                    <label className="block text-slate-600 mb-1 font-semibold">Cédula / RIF</label>
+                    <input 
+                      type="text" 
+                      placeholder="V-25532296"
+                      value={formData.clientRif}
+                      onChange={e => setFormData({ ...formData, clientRif: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2 text-slate-800 focus:outline-none focus:border-blue-500"
+                    />
                   </div>
                 </div>
 
-                <div className="bg-slate-900 text-white p-3 rounded-xl space-y-1 text-xs">
-                  <div className="flex justify-between"><span>Subtotal:</span><span>${totalBase.toFixed(2)}</span></div>
-                  <div className="flex justify-between"><span>+ 10% Servicio del Total:</span><span>+${service10Percent.toFixed(2)}</span></div>
+                <div>
+                  <label className="block text-slate-600 mb-1 font-semibold">Teléfono / WhatsApp *</label>
+                  <input 
+                    type="text" 
+                    placeholder="0414-9178354"
+                    value={formData.clientPhone}
+                    onChange={e => setFormData({ ...formData, clientPhone: e.target.value })}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2 text-slate-800 focus:outline-none focus:border-blue-500"
+                    required
+                  />
+                </div>
+
+                <div className="grid grid-cols-3 gap-2">
+                  <div>
+                    <label className="block text-slate-600 mb-1 font-semibold">Fecha</label>
+                    <input 
+                      type="date" 
+                      value={formData.date}
+                      onChange={e => setFormData({ ...formData, date: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2 text-slate-800"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-slate-600 mb-1 font-semibold">Hora Inicio</label>
+                    <input 
+                      type="time" 
+                      value={formData.startTime}
+                      onChange={e => setFormData({ ...formData, startTime: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2 text-slate-800"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-blue-700 mb-1 font-bold">Hora Final</label>
+                    <input 
+                      type="time" 
+                      value={formData.endTime}
+                      onChange={e => setFormData({ ...formData, endTime: e.target.value })}
+                      className="w-full bg-blue-50 border border-blue-300 rounded-lg p-2 text-blue-900 font-bold"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3 bg-blue-50/50 p-3 rounded-xl border border-blue-100">
+                  <div>
+                    <label className="block text-slate-600 mb-1 font-semibold">Cant. Personas</label>
+                    <input 
+                      type="number" 
+                      min="1"
+                      value={formData.guests}
+                      onChange={e => setFormData({ ...formData, guests: parseInt(e.target.value) || 1 })}
+                      className="w-full bg-white border border-slate-200 rounded-lg p-2 text-slate-800 font-bold"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-blue-700 mb-1 font-bold">Monto por Persona ($)</label>
+                    <input 
+                      type="number" 
+                      step="0.5"
+                      value={formData.perPersonAmount}
+                      onChange={e => setFormData({ ...formData, perPersonAmount: parseFloat(e.target.value) || 0 })}
+                      className="w-full bg-white border border-blue-300 rounded-lg p-2 text-blue-900 font-bold"
+                    />
+                  </div>
+                </div>
+
+                <div className="bg-slate-900 text-white p-3 rounded-xl space-y-1.5 text-xs">
+                  <div className="flex justify-between text-slate-300">
+                    <span>Consumo Subtotal:</span>
+                    <span>${totalBase.toFixed(2)}</span>
+                  </div>
+                  <div className="flex justify-between text-slate-300">
+                    <span>+ 10% Servicio del Total:</span>
+                    <span>+${service10Percent.toFixed(2)}</span>
+                  </div>
                   <div className="flex justify-between font-bold text-amber-400 border-t border-slate-700 pt-1 text-sm">
-                    <span>Total Estimado:</span><span>${grandTotalUSD.toFixed(2)}</span>
+                    <span>Total Estimado Evento:</span>
+                    <span>${grandTotalUSD.toFixed(2)}</span>
                   </div>
                   <div className="flex justify-between text-[11px] text-blue-300">
-                    <span>En Bs. (BCV):</span><span>Bs. {grandTotalBCV.toFixed(2)}</span>
+                    <span>Equivalente Tasa BCV:</span>
+                    <span>Bs. {grandTotalBCV.toFixed(2)}</span>
                   </div>
-                  <div className="pt-2 border-t border-slate-800 grid grid-cols-2 gap-2">
-                    <button type="button" onClick={() => setFormData({ ...formData, downPaymentPercent: 50, paidAmountUSD: req50PercentUSD })} className="py-1 bg-blue-600 text-white rounded font-bold text-[10px]">
-                      50%: ${req50PercentUSD.toFixed(2)}
-                    </button>
-                    <button type="button" onClick={() => setFormData({ ...formData, downPaymentPercent: 70, paidAmountUSD: req70PercentUSD })} className="py-1 bg-blue-600 text-white rounded font-bold text-[10px]">
-                      70%: ${req70PercentUSD.toFixed(2)}
-                    </button>
+
+                  <div className="pt-2 border-t border-slate-800 space-y-1">
+                    <span className="text-[10px] text-slate-400 block font-semibold">OPCIONES DE ANTICIPO (UN CLIC):</span>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setFormData({ ...formData, downPaymentPercent: 50, paidAmountUSD: req50PercentUSD })}
+                        className={`py-1 px-2 rounded text-[11px] font-bold text-center border transition-all ${
+                          formData.downPaymentPercent === 50 
+                            ? 'bg-blue-600 text-white border-blue-400 ring-2 ring-blue-300' 
+                            : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
+                        }`}
+                      >
+                        Anticipo 50%: ${req50PercentUSD.toFixed(2)}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setFormData({ ...formData, downPaymentPercent: 70, paidAmountUSD: req70PercentUSD })}
+                        className={`py-1 px-2 rounded text-[11px] font-bold text-center border transition-all ${
+                          formData.downPaymentPercent === 70 
+                            ? 'bg-blue-600 text-white border-blue-400 ring-2 ring-blue-300' 
+                            : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
+                        }`}
+                      >
+                        Anticipo 70%: ${req70PercentUSD.toFixed(2)}
+                      </button>
+                    </div>
                   </div>
                 </div>
 
-                <button type="submit" className="w-full py-2 bg-blue-700 hover:bg-blue-800 text-white font-bold rounded-xl shadow-md">
-                  Guardar Reserva
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-slate-600 mb-1 font-semibold">Monto Abonado ($)</label>
+                    <input 
+                      type="number" 
+                      step="0.1"
+                      value={formData.paidAmountUSD}
+                      onChange={e => setFormData({ ...formData, paidAmountUSD: parseFloat(e.target.value) || 0 })}
+                      className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2 text-slate-800 font-bold"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-slate-600 mb-1 font-semibold">Adjuntar Comprobante</label>
+                    <label className="flex items-center justify-center border border-dashed border-blue-300 bg-blue-50/50 hover:bg-blue-50 p-2 rounded-lg cursor-pointer text-blue-700 font-medium">
+                      <IconPaperclip className="w-3.5 h-3.5 mr-1" />
+                      <span className="truncate">{formData.voucherName || 'Subir Voucher'}</span>
+                      <input type="file" onChange={handleVoucherUpload} className="hidden" />
+                    </label>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-slate-600 mb-1 font-semibold">Seleccionar Ambiente y Mesas</label>
+                  <div className="grid grid-cols-2 gap-2 mb-2">
+                    <select 
+                      value={formData.floorId}
+                      onChange={e => setFormData({ ...formData, floorId: e.target.value, tableIds: [] })}
+                      className="bg-slate-50 border border-slate-200 rounded-lg p-2 text-slate-800"
+                    >
+                      {floors.map(f => (
+                        <option key={f.id} value={f.id}>{f.name}</option>
+                      ))}
+                    </select>
+                    <div className="text-[11px] text-slate-500 flex items-center justify-end font-semibold">
+                      {formData.tableIds.length} mesas seleccionadas
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-1.5 bg-slate-50 p-2 rounded-xl border border-slate-200 max-h-28 overflow-y-auto">
+                    {availableTablesForFloor.map(tb => {
+                      const isSelected = formData.tableIds.includes(tb.id);
+                      return (
+                        <button
+                          type="button"
+                          key={tb.id}
+                          onClick={() => handleToggleTableSelect(tb.id)}
+                          className={`p-1.5 rounded-lg text-left text-[11px] font-bold border ${
+                            isSelected 
+                              ? 'bg-blue-600 text-white border-blue-700' 
+                              : 'bg-white text-slate-700 border-slate-200 hover:border-blue-400'
+                          }`}
+                        >
+                          {tb.code} ({tb.capacity}p)
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-slate-600 mb-1 font-semibold">Notas / Observaciones</label>
+                  <textarea 
+                    rows="2"
+                    placeholder="Ej. Cuentas individuales, consumo adicional..."
+                    value={formData.notes}
+                    onChange={e => setFormData({ ...formData, notes: e.target.value })}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2 text-slate-800"
+                  ></textarea>
+                </div>
+
+                <button
+                  type="submit"
+                  className="w-full py-2.5 bg-blue-700 hover:bg-blue-800 text-white font-bold rounded-xl shadow-md transition-all flex items-center justify-center space-x-2 text-xs"
+                >
+                  <IconCheck className="w-4 h-4" />
+                  <span>Guardar Reserva</span>
                 </button>
               </form>
             </div>
           </div>
 
-          <div className="lg:col-span-7 bg-white border rounded-2xl p-5 shadow-sm space-y-4">
-            <h2 className="text-sm font-bold text-blue-900 border-b pb-2">Reservas Registradas ({reservations.length})</h2>
-            <div className="space-y-3">
-              {reservations.map(res => {
-                const totalWithServ = (res.guests * res.perPersonAmount) * 1.10;
-                return (
-                  <div key={res.id} className="bg-slate-50 border p-4 rounded-xl space-y-2">
-                    <div className="flex justify-between items-start">
-                      <div>
-                        <h4 className="font-bold text-blue-900">{res.clientName}</h4>
-                        <p className="text-xs text-slate-500">{res.clientPhone} • RIF: {res.clientRif}</p>
+          <div className="lg:col-span-7 space-y-4">
+            <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div>
+                  <h2 className="text-sm font-bold text-blue-900 flex items-center space-x-2">
+                    <IconUsers className="w-4 h-4 text-blue-600" />
+                    <span>Reservas Registradas ({reservations.length})</span>
+                  </h2>
+                  <p className="text-xs text-slate-500">Administración de comensales y conversión a presupuestos</p>
+                </div>
+
+                <input 
+                  type="date"
+                  value={selectedDate}
+                  onChange={e => setSelectedDate(e.target.value)}
+                  className="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1 text-xs text-slate-700 font-bold"
+                />
+              </div>
+
+              {reservations.length === 0 ? (
+                <div className="text-center py-12 text-slate-400 text-xs">
+                  No hay reservas en el sistema.
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {reservations.map(res => {
+                    const totalBase = res.guests * res.perPersonAmount;
+                    const totalWithServ = totalBase * 1.10;
+                    const balanceUSD = totalWithServ - res.paidAmountUSD;
+
+                    return (
+                      <div key={res.id} className="bg-slate-50 border border-slate-200 hover:border-blue-300 rounded-xl p-4 transition-all space-y-3">
+                        <div className="flex justify-between items-start">
+                          <div>
+                            <h4 className="font-bold text-sm text-blue-900">{res.clientName}</h4>
+                            <p className="text-xs text-slate-500 flex items-center space-x-2">
+                              <span>{res.clientPhone}</span>
+                              <span>•</span>
+                              <span>RIF: {res.clientRif || 'N/A'}</span>
+                            </p>
+                          </div>
+
+                          <select
+                            value={res.status}
+                            onChange={(e) => {
+                              const status = e.target.value;
+                              setReservations(reservations.map(r => r.id === res.id ? { ...r, status } : r));
+                            }}
+                            className={`text-xs font-bold px-2.5 py-1 rounded-lg border focus:outline-none ${
+                              res.status === 'Confirmada' ? 'bg-emerald-100 text-emerald-800 border-emerald-300' :
+                              res.status === 'En sitio' ? 'bg-blue-100 text-blue-800 border-blue-300' :
+                              'bg-amber-100 text-amber-800 border-amber-300'
+                            }`}
+                          >
+                            <option value="Pendiente">Pendiente</option>
+                            <option value="Confirmada">Confirmada</option>
+                            <option value="En sitio">En sitio</option>
+                            <option value="Completada">Completada</option>
+                            <option value="Cancelada">Cancelada</option>
+                          </select>
+                        </div>
+
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs bg-white p-2.5 rounded-lg border border-slate-200">
+                          <div>
+                            <span className="text-slate-400 block text-[10px]">HORARIO</span>
+                            <span className="font-bold text-slate-700">{res.startTime} - {res.endTime}</span>
+                          </div>
+                          <div>
+                            <span className="text-slate-400 block text-[10px]">COMENSALES</span>
+                            <span className="font-bold text-slate-700">{res.guests} pers. (${res.perPersonAmount}/p)</span>
+                          </div>
+                          <div>
+                            <span className="text-slate-400 block text-[10px]">TOTAL CON 10% SERV</span>
+                            <span className="font-bold text-blue-700">${totalWithServ.toFixed(2)}</span>
+                          </div>
+                          <div>
+                            <span className="text-slate-400 block text-[10px]">ABONADO / PENDIENTE</span>
+                            <span className="font-bold text-emerald-600">${res.paidAmountUSD.toFixed(2)}</span>
+                            <span className="text-rose-600 block text-[10px]">Pend: ${balanceUSD.toFixed(2)}</span>
+                          </div>
+                        </div>
+
+                        {res.voucherName && (
+                          <div className="text-[11px] bg-blue-50 text-blue-800 px-2.5 py-1 rounded border border-blue-200 flex items-center space-x-1">
+                            <IconPaperclip className="w-3.5 h-3.5" />
+                            <span>Comprobante: {res.voucherName}</span>
+                          </div>
+                        )}
+
+                        <div className="flex items-center justify-between pt-1 border-t border-slate-200">
+                          <button
+                            onClick={() => handleGenerateQuoteFromRes(res)}
+                            className="px-3 py-1.5 bg-blue-700 hover:bg-blue-800 text-white rounded-lg text-xs font-bold flex items-center space-x-1 shadow-sm"
+                          >
+                            <IconFileText className="w-3.5 h-3.5" />
+                            <span>Generar Presupuesto PDF</span>
+                          </button>
+
+                          <button
+                            onClick={() => {
+                              setReservations(reservations.filter(r => r.id !== res.id));
+                              showNotify("Reserva eliminada");
+                            }}
+                            className="text-slate-400 hover:text-rose-600 p-1"
+                          >
+                            <IconTrash2 className="w-4 h-4" />
+                          </button>
+                        </div>
                       </div>
-                      <span className="px-2 py-0.5 rounded text-xs font-bold bg-blue-100 text-blue-800">{res.status}</span>
-                    </div>
-                    <div className="grid grid-cols-3 gap-2 text-xs bg-white p-2 rounded border">
-                      <div><span className="text-slate-400 block text-[10px]">HORARIO</span><span className="font-bold">{res.startTime} - {res.endTime}</span></div>
-                      <div><span className="text-slate-400 block text-[10px]">COMENSALES</span><span className="font-bold">{res.guests} p. (${res.perPersonAmount}/p)</span></div>
-                      <div><span className="text-slate-400 block text-[10px]">TOTAL + 10% SERV</span><span className="font-bold text-blue-700">${totalWithServ.toFixed(2)}</span></div>
-                    </div>
-                    <div className="flex justify-between items-center pt-1">
-                      <button onClick={() => handleGenerateQuoteFromRes(res)} className="px-3 py-1 bg-blue-700 text-white rounded text-xs font-bold shadow-sm">
-                        Generar Presupuesto PDF
-                      </button>
-                      <button onClick={() => setReservations(reservations.filter(r => r.id !== res.id))} className="text-rose-600 text-xs font-bold">
-                        Eliminar
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
+                    );
+                  })}
+                </div>
+              )}
             </div>
           </div>
         </div>
       );
     }
 
-    // --- MÓDULO 2: COTIZACIONES ---
     function QuotesModule({ quotes, setQuotes, company, showNotify, setActiveTab, setNewResFromQuoteData, syncBCVRate, isSyncingBCV }) {
       const [selectedQuoteId, setSelectedQuoteId] = useState(quotes[0]?.id || null);
+
+      useEffect(() => {
+        if (!quotes.some(q => q.id === selectedQuoteId) && quotes.length > 0) {
+          setSelectedQuoteId(quotes[0].id);
+        }
+      }, [quotes, selectedQuoteId]);
+
       const activeQuote = quotes.find(q => q.id === selectedQuoteId);
-      const { bcv, subtotalUSD, service10USD, igtf3USD, grossTotalUSD, cashDiscountUSD, finalTotalUSD, finalTotalBCV } = calculateQuoteTotals(activeQuote, company.bcvRate);
+
+      const {
+        bcv,
+        subtotalUSD,
+        service10USD,
+        igtf3USD,
+        grossTotalUSD,
+        cashDiscountUSD,
+        finalTotalUSD,
+        finalTotalBCV
+      } = calculateQuoteTotals(activeQuote, company.bcvRate);
+
+      const handleCreateReservationFromQuote = () => {
+        if (!activeQuote) return;
+        setNewResFromQuoteData({
+          ...activeQuote,
+          quoteTotalUSD: Number(finalTotalUSD.toFixed(2)),
+          quoteTotalBCV: Number(finalTotalBCV.toFixed(2))
+        });
+        setActiveTab('reservations');
+      };
 
       const handlePrintPDF = () => {
         if (!activeQuote) return;
         const printWin = window.open('', '_blank');
         if (!printWin) return;
-        printWin.document.write(`
+
+        const logoSvgForPrint = `
+          <svg viewBox="0 0 520 155" style="height: 68px; width: auto; display: block; margin: 0 auto 8px auto;" xmlns="http://www.w3.org/2000/svg">
+            <text x="260" y="30" text-anchor="middle" fill="#16386B" font-size="16" font-weight="600" letter-spacing="5.5" font-family="Arial, Helvetica, sans-serif">RESTAURANT - BAR</text>
+            <line x1="146" y1="43" x2="374" y2="43" stroke="#16386B" stroke-width="2.2" />
+            <text x="260" y="124" text-anchor="middle" fill="#16386B" font-size="86" font-weight="500" letter-spacing="3" textLength="332" lengthAdjust="spacingAndGlyphs" font-family="Georgia, 'Times New Roman', serif">ALASKA</text>
+          </svg>
+        `;
+
+        const htmlContent = `
+          <!DOCTYPE html>
           <html>
-            <head><title>Presupuesto ${activeQuote.id}</title></head>
-            <body style="font-family: Arial; padding: 30px; font-size: 12px;">
-              <h2 style="text-align: center; color: #16386B;">${company.name}</h2>
-              <p style="text-align: center;">RIF: ${company.rif} | ${company.address}</p>
-              <h3 style="background: #16386B; color: white; padding: 6px; text-align: center;">PRESUPUESTO N° ${activeQuote.id}</h3>
-              <p><strong>Cliente:</strong> ${activeQuote.clientName} | RIF: ${activeQuote.clientRif}</p>
-              <p><strong>Notas:</strong> ${activeQuote.notes}</p>
-              <table border="1" width="100%" cellSpacing="0" cellPadding="6" style="margin-top: 15px;">
-                <thead><tr style="background: #f1f5f9;"><th>CANT</th><th>DESCRIPCIÓN</th><th>P.U ($)</th><th>TOTAL ($)</th></tr></thead>
-                <tbody>
-                  ${activeQuote.items.map(i => `<tr><td text-align="center">${i.quantity}</td><td>${i.description}</td><td>$${Number(i.unitPrice).toFixed(2)}</td><td>$${(i.quantity * i.unitPrice).toFixed(2)}</td></tr>`).join('')}
-                </tbody>
-              </table>
-              <div style="margin-top: 15px; text-align: right;">
-                <p>SUBTOTAL: $${subtotalUSD.toFixed(2)}</p>
-                <p>10% SERVICIO: $${service10USD.toFixed(2)}</p>
-                <h3 style="color: #16386B;">TOTAL ($): $${grossTotalUSD.toFixed(2)}</h3>
-                <h3>TOTAL EN BOLÍVARES (Tasa BCV Bs. ${bcv.toFixed(2)}): Bs. ${finalTotalBCV.toFixed(2)}</h3>
-              </div>
-            </body>
+          <head>
+            <title>Presupuesto ${activeQuote.id}</title>
+            <style>
+              body { font-family: Arial, sans-serif; margin: 30px; color: #1e293b; font-size: 11px; }
+              .logo-wrap { text-align: center; margin-bottom: 6px; }
+              .header-title { text-align: center; color: #1d4ed8; font-size: 18px; font-weight: bold; }
+              .sub-header { text-align: center; color: #475569; font-size: 11px; margin-bottom: 15px; }
+              .quote-banner { background: #1d4ed8; color: white; padding: 6px; text-align: center; font-weight: bold; font-size: 14px; margin-bottom: 15px; }
+              .info-table { width: 100%; border-collapse: collapse; margin-bottom: 15px; }
+              .info-table td { padding: 4px 8px; border: 1px solid #cbd5e1; }
+              .items-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+              .items-table th, .items-table td { border: 1px solid #cbd5e1; padding: 6px; text-align: left; }
+              .items-table th { background: #f1f5f9; color: #1e293b; font-weight: bold; }
+              .text-right { text-align: right; }
+              .totals-table { width: 50%; margin-left: auto; margin-top: 15px; border-collapse: collapse; }
+              .totals-table td { padding: 5px; border: 1px solid #cbd5e1; }
+              .grand-total { background: #dbeafe; font-weight: bold; color: #1e40af; }
+              .discount-row { background: #fef3c7; color: #92400e; font-weight: bold; }
+              .notes-box { background: #f8fafc; border: 1px solid #e2e8f0; padding: 10px; margin-top: 15px; border-radius: 6px; }
+            </style>
+          </head>
+          <body>
+            <div class="logo-wrap">${logoSvgForPrint}</div>
+            <div class="header-title">${company.name}</div>
+            <div class="sub-header">
+              RIF: ${company.rif} | ${company.legalName}<br/>
+              ${company.address} | Teléfono: ${company.phone}
+            </div>
+
+            <div class="quote-banner">PRESUPUESTO N° ${activeQuote.id}</div>
+
+            <table class="info-table">
+              <tr>
+                <td><strong>Fecha de Solicitud:</strong> ${activeQuote.date}</td>
+                <td><strong>Método de Pago:</strong> ${activeQuote.paymentMethod || 'TRANSFERENCIA'}</td>
+              </tr>
+              <tr>
+                <td colspan="2"><strong>Términos de Pago:</strong> ${activeQuote.paymentTerms || '70% ANTICIPO / 30% EVENTO'}</td>
+              </tr>
+              <tr>
+                <td colspan="2"><strong>Solicitado por:</strong> ${activeQuote.clientName} | <strong>RIF/Cédula:</strong> ${activeQuote.clientRif}</td>
+              </tr>
+              <tr>
+                <td colspan="2"><strong>Notas / Detalle:</strong> ${activeQuote.notes}</td>
+              </tr>
+            </table>
+
+            <table class="items-table">
+              <thead>
+                <tr>
+                  <th style="width: 10%;">CANTIDAD</th>
+                  <th>PRODUCTOS / SERVICIOS</th>
+                  <th class="text-right" style="width: 20%;">PRECIO / UNIDAD</th>
+                  <th class="text-right" style="width: 20%;">MONTO ($)</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${activeQuote.items.map(item => `
+                  <tr>
+                    <td style="text-align: center;">${item.quantity}</td>
+                    <td>${item.description}</td>
+                    <td class="text-right">$${Number(item.unitPrice).toFixed(2)}</td>
+                    <td class="text-right">$${(Number(item.quantity) * Number(item.unitPrice)).toFixed(2)}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+
+            <table class="totals-table">
+              <tr>
+                <td>SUB TOTAL:</td>
+                <td class="text-right">$${subtotalUSD.toFixed(2)}</td>
+              </tr>
+              ${activeQuote.applyService ? `
+                <tr>
+                  <td>10% DEL SERVICIO:</td>
+                  <td class="text-right">$${service10USD.toFixed(2)}</td>
+                </tr>
+              ` : ''}
+              ${activeQuote.applyIGTF ? `
+                <tr>
+                  <td>MÁS EL 3% IGTF:</td>
+                  <td class="text-right">$${igtf3USD.toFixed(2)}</td>
+                </tr>
+              ` : ''}
+              <tr class="grand-total">
+                <td>TOTAL GENERAL ($):</td>
+                <td class="text-right">$${grossTotalUSD.toFixed(2)}</td>
+              </tr>
+              ${activeQuote.applyCashDiscount ? `
+                <tr class="discount-row">
+                  <td>Descuento Divisa (10%):</td>
+                  <td class="text-right">-$${cashDiscountUSD.toFixed(2)}</td>
+                </tr>
+                <tr class="grand-total" style="background:#ecfdf5; color:#065f46;">
+                  <td>TOTAL CON DESCUENTO ($):</td>
+                  <td class="text-right">$${finalTotalUSD.toFixed(2)}</td>
+                </tr>
+              ` : ''}
+              <tr class="grand-total">
+                <td>TOTAL EN BOLÍVARES (Bs.):</td>
+                <td class="text-right">Bs. ${finalTotalBCV.toFixed(2)}</td>
+              </tr>
+            </table>
+
+            <div class="notes-box">
+              <strong>NOTA:</strong> SI PAGA EN DIVISA RECIBE UN 10% DE DESCUENTO DE SU TOTAL.<br/>
+              Precios sujetos a la tasa oficial del BCV del día a cancelar.
+            </div>
+          </body>
           </html>
-        `);
+        `;
+
+        printWin.document.write(htmlContent);
         printWin.document.close();
         printWin.focus();
         setTimeout(() => printWin.print(), 500);
@@ -674,30 +1397,324 @@
 
       return (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-4 bg-white border rounded-2xl p-4 shadow-sm space-y-2">
-            <h3 className="text-xs font-bold text-blue-900 uppercase">Cotizaciones</h3>
-            {quotes.map(q => (
-              <div key={q.id} onClick={() => setSelectedQuoteId(q.id)} className={`p-2.5 rounded-xl border text-xs cursor-pointer ${selectedQuoteId === q.id ? 'bg-blue-50 border-blue-500 font-bold' : 'bg-white'}`}>
-                <div className="flex justify-between"><span>{q.id}</span><span>${calculateQuoteTotals(q, company.bcvRate).finalTotalUSD.toFixed(2)}</span></div>
-                <div className="text-slate-500 truncate">{q.clientName}</div>
+          <div className="lg:col-span-4 space-y-3">
+            <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+              <div className="flex justify-between items-center mb-3">
+                <h3 className="text-xs font-bold text-blue-900 uppercase tracking-wider">Historial Cotizaciones</h3>
+                <button
+                  onClick={() => {
+                    const nextId = generateNextQuoteNumber(quotes);
+                    const newQ = {
+                      id: nextId,
+                      date: TODAY_STR,
+                      paymentMethod: 'TRANSFERENCIA',
+                      paymentTerms: '70% ANTICIPO / 30% EVENTO',
+                      clientName: 'NUEVO CLIENTE',
+                      clientRif: 'V-00000000',
+                      clientPhone: '0414-0000000',
+                      bcvRate: company.bcvRate,
+                      notes: 'Cotización de eventos',
+                      items: [{ id: `i-${Date.now()}-${Math.floor(Math.random() * 1000)}`, description: 'DESAYUNOS O SERVICIO', quantity: 10, unitPrice: 10.00 }],
+                      applyService: true,
+                      applyIGTF: false,
+                      applyCashDiscount: false,
+                      advances: []
+                    };
+                    setQuotes([newQ, ...quotes]);
+                    setSelectedQuoteId(newQ.id);
+                    showNotify(`Cotización ${newQ.id} creada`);
+                  }}
+                  className="px-2.5 py-1 bg-blue-700 hover:bg-blue-800 text-white rounded-lg text-xs font-bold flex items-center space-x-1"
+                >
+                  <IconPlus className="w-3.5 h-3.5" />
+                  <span>Nueva</span>
+                </button>
               </div>
-            ))}
+
+              <div className="space-y-2 max-h-[500px] overflow-y-auto">
+                {quotes.map(q => {
+                  const qTotals = calculateQuoteTotals(q, company.bcvRate);
+                  return (
+                    <div 
+                      key={q.id}
+                      onClick={() => setSelectedQuoteId(q.id)}
+                      className={`p-3 rounded-xl border text-xs cursor-pointer transition-all ${
+                        selectedQuoteId === q.id 
+                          ? 'bg-blue-50 border-blue-500 text-blue-900 font-bold' 
+                          : 'bg-white border-slate-200 text-slate-600 hover:border-blue-300'
+                      }`}
+                    >
+                      <div className="flex justify-between">
+                        <span>{q.id}</span>
+                        <span>${qTotals.finalTotalUSD.toFixed(2)}</span>
+                      </div>
+                      <div className="text-[11px] text-slate-500 font-normal truncate mt-0.5">{q.clientName}</div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
           </div>
 
           {activeQuote && (
-            <div className="lg:col-span-8 bg-white border rounded-2xl p-6 shadow-sm space-y-4">
-              <div className="flex justify-between items-center border-b pb-3">
-                <span className="bg-blue-700 text-white font-bold text-xs px-3 py-1 rounded-full">PRESUPUESTO N° {activeQuote.id}</span>
-                <button onClick={handlePrintPDF} className="px-3 py-1.5 bg-blue-700 text-white rounded-lg text-xs font-bold">Imprimir PDF</button>
+            <div className="lg:col-span-8 bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-6">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
+                <div className="flex items-center space-x-3">
+                  <div className="px-2.5 py-1 rounded-xl bg-blue-50 border border-blue-200">
+                    <AlaskaLogo className="h-9 w-auto" variant="dark" />
+                  </div>
+                  <div>
+                    <span className="bg-blue-700 text-white font-bold text-xs px-3 py-1 rounded-full">
+                      PRESUPUESTO N° {activeQuote.id}
+                    </span>
+                    <p className="text-xs text-slate-500 mt-1">Formato Fiscal Adaptado Venezuela</p>
+                  </div>
+                </div>
+
+                <div className="flex items-center space-x-2">
+                  <button
+                    onClick={handleCreateReservationFromQuote}
+                    className="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center space-x-1 shadow-sm"
+                  >
+                    <IconCalendar className="w-4 h-4" />
+                    <span>Generar Reserva de este Presupuesto</span>
+                  </button>
+
+                  <button
+                    onClick={handlePrintPDF}
+                    className="px-3 py-2 bg-blue-700 hover:bg-blue-800 text-white rounded-xl text-xs font-bold flex items-center space-x-1 shadow-sm"
+                  >
+                    <IconDownload className="w-4 h-4" />
+                    <span>Imprimir PDF</span>
+                  </button>
+                </div>
               </div>
-              <div className="grid grid-cols-2 gap-3 text-xs bg-slate-50 p-3 rounded-xl">
-                <input type="text" value={activeQuote.clientName} onChange={e => setQuotes(quotes.map(q => q.id === activeQuote.id ? { ...q, clientName: e.target.value } : q))} className="bg-white border p-1.5 rounded font-bold" />
-                <input type="text" value={activeQuote.clientRif} onChange={e => setQuotes(quotes.map(q => q.id === activeQuote.id ? { ...q, clientRif: e.target.value } : q))} className="bg-white border p-1.5 rounded" />
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-xs bg-slate-50 p-4 rounded-xl border border-slate-200">
+                <div>
+                  <label className="block text-slate-500 font-semibold mb-1">Solicitado Por (Cliente)</label>
+                  <input 
+                    type="text" 
+                    value={activeQuote.clientName}
+                    onChange={e => setQuotes(quotes.map(q => q.id === activeQuote.id ? { ...q, clientName: e.target.value } : q))}
+                    className="w-full bg-white border border-slate-200 rounded-lg p-2 font-bold text-slate-800"
+                  />
+                </div>
+                <div>
+                  <label className="block text-slate-500 font-semibold mb-1">Cédula / RIF</label>
+                  <input 
+                    type="text" 
+                    value={activeQuote.clientRif}
+                    onChange={e => setQuotes(quotes.map(q => q.id === activeQuote.id ? { ...q, clientRif: e.target.value } : q))}
+                    className="w-full bg-white border border-slate-200 rounded-lg p-2 text-slate-800"
+                  />
+                </div>
+                <div>
+                  <label className="block text-slate-500 font-semibold mb-1">Teléfono / Contacto</label>
+                  <input 
+                    type="text" 
+                    value={activeQuote.clientPhone || ''}
+                    onChange={e => setQuotes(quotes.map(q => q.id === activeQuote.id ? { ...q, clientPhone: e.target.value } : q))}
+                    className="w-full bg-white border border-slate-200 rounded-lg p-2 text-slate-800"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-slate-500 font-semibold mb-1">Método de Pago</label>
+                  <select 
+                    value={activeQuote.paymentMethod || 'TRANSFERENCIA'}
+                    onChange={e => setQuotes(quotes.map(q => q.id === activeQuote.id ? { ...q, paymentMethod: e.target.value } : q))}
+                    className="w-full bg-white border border-slate-200 rounded-lg p-2 text-slate-800"
+                  >
+                    <option value="TRANSFERENCIA">TRANSFERENCIA</option>
+                    <option value="PAGO MÓVIL">PAGO MÓVIL</option>
+                    <option value="EFECTIVO DIVISA">EFECTIVO DIVISA</option>
+                    <option value="ZELLE">ZELLE</option>
+                    <option value="PUNTO DE VENTA">PUNTO DE VENTA</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-slate-500 font-semibold mb-1">Términos de Pago</label>
+                  <input 
+                    type="text" 
+                    value={activeQuote.paymentTerms || '70% ANTICIPO / 30% EVENTO'}
+                    onChange={e => setQuotes(quotes.map(q => q.id === activeQuote.id ? { ...q, paymentTerms: e.target.value } : q))}
+                    className="w-full bg-white border border-slate-200 rounded-lg p-2 text-slate-800"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-blue-700 font-semibold mb-1">Tasa BCV Aplicada (Bs.)</label>
+                  <div className="flex space-x-1.5">
+                    <input 
+                      type="number"
+                      step="0.01"
+                      value={activeQuote.bcvRate ?? company.bcvRate}
+                      onChange={e => {
+                        const rate = parseFloat(e.target.value) || 0;
+                        setQuotes(quotes.map(q => q.id === activeQuote.id ? { ...q, bcvRate: rate, manualRate: true } : q));
+                      }}
+                      className="w-full bg-white border border-blue-200 rounded-lg p-2 font-bold text-blue-900"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => syncBCVRate(false)}
+                      className="px-2.5 py-2 bg-blue-700 hover:bg-blue-800 text-white rounded-lg font-bold"
+                      title="Sincronizar con BCV"
+                    >
+                      <IconRefreshCw className={`w-3.5 h-3.5 ${isSyncingBCV ? 'animate-spin' : ''}`} />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="sm:col-span-2 lg:col-span-3">
+                  <label className="block text-slate-500 font-semibold mb-1">Notas / Detalle del Presupuesto</label>
+                  <textarea
+                    rows="2"
+                    value={activeQuote.notes || ''}
+                    onChange={e => setQuotes(quotes.map(q => q.id === activeQuote.id ? { ...q, notes: e.target.value } : q))}
+                    className="w-full bg-white border border-slate-200 rounded-lg p-2 text-slate-800"
+                  />
+                </div>
               </div>
-              <div className="bg-slate-900 text-white p-4 rounded-xl text-xs space-y-1">
-                <div className="flex justify-between"><span>SUB TOTAL:</span><span>${subtotalUSD.toFixed(2)}</span></div>
-                <div className="flex justify-between font-bold text-amber-400 border-t pt-1"><span>TOTAL GENERAL ($):</span><span>${grossTotalUSD.toFixed(2)}</span></div>
-                <div className="flex justify-between text-blue-300 font-bold border-t pt-1"><span>TOTAL BOLÍVARES (BCV):</span><span>Bs. {finalTotalBCV.toFixed(2)}</span></div>
+
+              <div className="space-y-3">
+                <div className="flex justify-between items-center text-xs font-bold text-blue-900 border-b border-slate-200 pb-2">
+                  <span>PRODUCTOS / RENGLONES DEL EVENTO</span>
+                  <button 
+                    onClick={() => {
+                      const newItem = { id: `item-${Date.now()}`, description: 'NUEVO PRODUCTO O CONSUMO', quantity: 1, unitPrice: 10.00 };
+                      setQuotes(quotes.map(q => q.id === activeQuote.id ? { ...q, items: [...q.items, newItem] } : q));
+                    }}
+                    className="text-blue-700 hover:underline flex items-center space-x-1"
+                  >
+                    <IconPlus className="w-3.5 h-3.5" />
+                    <span>Añadir Producto</span>
+                  </button>
+                </div>
+
+                <div className="space-y-2">
+                  {activeQuote.items.map(item => (
+                    <div key={item.id} className="grid grid-cols-12 gap-2 bg-slate-50 p-2 rounded-xl border border-slate-200 items-center text-xs">
+                      <input 
+                        type="number" 
+                        min="1"
+                        value={item.quantity}
+                        onChange={e => {
+                          const qty = parseInt(e.target.value) || 1;
+                          setQuotes(quotes.map(q => q.id === activeQuote.id ? {
+                            ...q, items: q.items.map(i => i.id === item.id ? { ...i, quantity: qty } : i)
+                          } : q));
+                        }}
+                        className="col-span-2 bg-white border border-slate-200 text-center font-bold p-1 rounded"
+                      />
+                      <input 
+                        type="text" 
+                        value={item.description}
+                        onChange={e => {
+                          const desc = e.target.value;
+                          setQuotes(quotes.map(q => q.id === activeQuote.id ? {
+                            ...q, items: q.items.map(i => i.id === item.id ? { ...i, description: desc } : i)
+                          } : q));
+                        }}
+                        className="col-span-6 bg-white border border-slate-200 p-1 rounded font-medium"
+                      />
+                      <input 
+                        type="number" 
+                        step="0.5"
+                        value={item.unitPrice}
+                        onChange={e => {
+                          const price = parseFloat(e.target.value) || 0;
+                          setQuotes(quotes.map(q => q.id === activeQuote.id ? {
+                            ...q, items: q.items.map(i => i.id === item.id ? { ...i, unitPrice: price } : i)
+                          } : q));
+                        }}
+                        className="col-span-3 bg-white border border-slate-200 text-right font-bold p-1 rounded"
+                      />
+                      <button 
+                        onClick={() => {
+                          setQuotes(quotes.map(q => q.id === activeQuote.id ? {
+                            ...q, items: q.items.filter(i => i.id !== item.id)
+                          } : q));
+                        }}
+                        className="col-span-1 text-slate-400 hover:text-rose-600 text-center"
+                      >
+                        <IconTrash2 className="w-3.5 h-3.5 mx-auto" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="bg-blue-50/70 p-4 rounded-xl border border-blue-200 space-y-2 text-xs">
+                <span className="font-bold text-blue-900 block">Impuestos y Descuentos del Presupuesto:</span>
+                <div className="flex flex-wrap gap-4">
+                  <label className="flex items-center space-x-2 cursor-pointer font-medium text-slate-700">
+                    <input 
+                      type="checkbox"
+                      checked={activeQuote.applyService}
+                      onChange={e => setQuotes(quotes.map(q => q.id === activeQuote.id ? { ...q, applyService: e.target.checked } : q))}
+                      className="rounded text-blue-600"
+                    />
+                    <span>Incluir 10% del Servicio</span>
+                  </label>
+
+                  <label className="flex items-center space-x-2 cursor-pointer font-medium text-slate-700">
+                    <input 
+                      type="checkbox"
+                      checked={activeQuote.applyIGTF}
+                      onChange={e => setQuotes(quotes.map(q => q.id === activeQuote.id ? { ...q, applyIGTF: e.target.checked } : q))}
+                      className="rounded text-blue-600"
+                    />
+                    <span>Incluir 3% IGTF</span>
+                  </label>
+
+                  <label className="flex items-center space-x-2 cursor-pointer font-bold text-amber-800">
+                    <input 
+                      type="checkbox"
+                      checked={activeQuote.applyCashDiscount}
+                      onChange={e => setQuotes(quotes.map(q => q.id === activeQuote.id ? { ...q, applyCashDiscount: e.target.checked } : q))}
+                      className="rounded text-amber-600"
+                    />
+                    <span>Aplicar 10% Descuento Divisa Efectivo</span>
+                  </label>
+                </div>
+              </div>
+
+              <div className="bg-slate-900 text-white p-4 rounded-xl text-xs space-y-2">
+                <div className="flex justify-between text-slate-300">
+                  <span>SUB TOTAL:</span>
+                  <span>${subtotalUSD.toFixed(2)}</span>
+                </div>
+                {activeQuote.applyService && (
+                  <div className="flex justify-between text-slate-300">
+                    <span>10% DEL SERVICIO:</span>
+                    <span>+${service10USD.toFixed(2)}</span>
+                  </div>
+                )}
+                {activeQuote.applyIGTF && (
+                  <div className="flex justify-between text-slate-300">
+                    <span>MÁS EL 3% IGTF:</span>
+                    <span>+${igtf3USD.toFixed(2)}</span>
+                  </div>
+                )}
+                <div className="flex justify-between font-bold text-amber-400 border-t border-slate-800 pt-1 text-sm">
+                  <span>TOTAL GENERAL ($):</span>
+                  <span>${grossTotalUSD.toFixed(2)}</span>
+                </div>
+
+                {activeQuote.applyCashDiscount && (
+                  <div className="flex justify-between font-bold text-emerald-400 text-xs bg-emerald-950/60 p-1.5 rounded border border-emerald-800">
+                    <span>TOTAL CON 10% DESCUENTO DIVISA:</span>
+                    <span>${finalTotalUSD.toFixed(2)}</span>
+                  </div>
+                )}
+
+                <div className="flex justify-between text-blue-300 font-bold border-t border-slate-800 pt-1 text-sm">
+                  <span>TOTAL EN BOLÍVARES (Tasa BCV Bs. {bcv.toFixed(2)}):</span>
+                  <span>Bs. {finalTotalBCV.toFixed(2)}</span>
+                </div>
               </div>
             </div>
           )}
@@ -705,61 +1722,539 @@
       );
     }
 
-    // --- MÓDULO 3: CROQUIS ---
-    function FloorPlanModule({ floors, setFloors, tables, setTables, reservations, selectedDate }) {
+    function FloorPlanModule({ floors, setFloors, tables, setTables, reservations, selectedDate, showNotify }) {
       const [activeFloorId, setActiveFloorId] = useState(floors[0]?.id || 'fl-1');
+      const [newFloorName, setNewFloorName] = useState('');
+      const [newTableCode, setNewTableCode] = useState('');
+      const [newTableCap, setNewTableCap] = useState(4);
+      const [newTableShape, setNewTableShape] = useState('square');
+      const [draggingId, setDraggingId] = useState(null);
+
+      const floorTables = tables.filter(t => t.floorId === activeFloorId);
+
+      const handleAddFloor = () => {
+        if (!newFloorName.trim()) return;
+        const id = `fl-${Date.now()}`;
+        setFloors([...floors, { id, name: newFloorName.trim(), zones: ['Zona Principal'] }]);
+        setActiveFloorId(id);
+        setNewFloorName('');
+        showNotify("Nuevo piso añadido");
+      };
+
+      const handleAddTable = (e) => {
+        e.preventDefault();
+        if (!newTableCode.trim()) return;
+        const newTable = {
+          id: `t-${Date.now()}`,
+          code: newTableCode.trim().toUpperCase(),
+          floorId: activeFloorId,
+          zone: 'Principal',
+          capacity: Number(newTableCap) || 4,
+          shape: newTableShape,
+          x: 80,
+          y: 80
+        };
+        setTables([...tables, newTable]);
+        setNewTableCode('');
+        showNotify(`Mesa ${newTable.code} agregada`);
+      };
+
+      const handlePointerMove = (e) => {
+        if (!draggingId) return;
+        const rect = e.currentTarget.getBoundingClientRect();
+        const x = Math.max(20, Math.min(rect.width - 70, e.clientX - rect.left - 35));
+        const y = Math.max(20, Math.min(rect.height - 70, e.clientY - rect.top - 35));
+        setTables(prev => prev.map(t => t.id === draggingId ? { ...t, x: Math.round(x), y: Math.round(y) } : t));
+      };
+
       return (
-        <div className="bg-white border rounded-2xl p-6 shadow-sm space-y-4">
-          <div className="flex space-x-2 border-b pb-3">
-            {floors.map(f => (
-              <button key={f.id} onClick={() => setActiveFloorId(f.id)} className={`px-3 py-1 rounded-lg text-xs font-bold ${activeFloorId === f.id ? 'bg-blue-700 text-white' : 'bg-slate-100'}`}>
-                {f.name}
+        <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+            <div className="flex items-center space-x-2">
+              {floors.map(f => (
+                <button
+                  key={f.id}
+                  onClick={() => setActiveFloorId(f.id)}
+                  className={`px-3.5 py-1.5 rounded-xl text-xs font-bold border ${
+                    activeFloorId === f.id ? 'bg-blue-700 text-white border-blue-800' : 'bg-slate-50 text-slate-700 border-slate-200'
+                  }`}
+                >
+                  {f.name}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex items-center space-x-2 text-xs">
+              <input
+                type="text"
+                placeholder="Nuevo piso..."
+                value={newFloorName}
+                onChange={e => setNewFloorName(e.target.value)}
+                className="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5"
+              />
+              <button
+                type="button"
+                onClick={handleAddFloor}
+                className="px-3 py-1.5 bg-blue-700 hover:bg-blue-800 text-white rounded-lg font-bold"
+              >
+                + Piso
               </button>
-            ))}
+            </div>
           </div>
-          <div className="relative h-[380px] w-full border-2 border-dashed border-blue-200 rounded-2xl bg-blue-50/20">
-            {tables.filter(t => t.floorId === activeFloorId).map(tb => (
-              <div key={tb.id} style={{ left: `${tb.x}px`, top: `${tb.y}px` }} className="absolute px-3 py-2 bg-white border-2 border-blue-600 rounded-xl shadow-sm text-xs font-bold text-blue-900">
-                {tb.code} ({tb.capacity}p)
-              </div>
-            ))}
+
+          <form onSubmit={handleAddTable} className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs bg-slate-50 p-3 rounded-xl border border-slate-200">
+            <input
+              type="text"
+              placeholder="Código (ej. M-05)"
+              value={newTableCode}
+              onChange={e => setNewTableCode(e.target.value)}
+              className="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 font-bold"
+            />
+            <input
+              type="number"
+              min="1"
+              value={newTableCap}
+              onChange={e => setNewTableCap(e.target.value)}
+              className="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5"
+            />
+            <select
+              value={newTableShape}
+              onChange={e => setNewTableShape(e.target.value)}
+              className="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5"
+            >
+              <option value="square">Cuadrada</option>
+              <option value="round">Redonda</option>
+              <option value="rectangle">Rectangular</option>
+            </select>
+            <button
+              type="submit"
+              className="col-span-2 bg-blue-700 hover:bg-blue-800 text-white rounded-lg px-3 py-1.5 font-bold"
+            >
+              Agregar Mesa
+            </button>
+          </form>
+
+          <div
+            onPointerMove={handlePointerMove}
+            onPointerUp={() => setDraggingId(null)}
+            className="relative h-[420px] w-full rounded-2xl border-2 border-dashed border-blue-200 bg-blue-50/30 overflow-hidden select-none"
+          >
+            {floorTables.map(tb => {
+              const isReserved = reservations.some(r => r.date === selectedDate && r.status !== 'Cancelada' && r.tableIds.includes(tb.id));
+              return (
+                <div
+                  key={tb.id}
+                  onPointerDown={() => setDraggingId(tb.id)}
+                  style={{ left: `${tb.x}px`, top: `${tb.y}px` }}
+                  className={`absolute cursor-grab active:cursor-grabbing px-3 py-2 border-2 shadow-sm text-xs font-bold flex flex-col items-center justify-center ${
+                    tb.shape === 'round' ? 'rounded-full w-20 h-20' : tb.shape === 'rectangle' ? 'rounded-xl w-28 h-16' : 'rounded-xl w-20 h-20'
+                  } ${
+                    isReserved ? 'bg-amber-100 border-amber-500 text-amber-900' : 'bg-white border-blue-600 text-blue-900'
+                  }`}
+                >
+                  <div className="flex items-center space-x-1">
+                    <IconMove className="w-3 h-3 opacity-60" />
+                    <span>{tb.code}</span>
+                  </div>
+                  <span className="text-[10px] font-normal">{tb.capacity} pers.</span>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setTables(tables.filter(item => item.id !== tb.id));
+                    }}
+                    className="text-[10px] text-rose-600 hover:underline mt-0.5"
+                  >
+                    Quitar
+                  </button>
+                </div>
+              );
+            })}
           </div>
         </div>
       );
     }
 
-    // --- MÓDULO 4: CALENDARIO MULTIVISTA ---
-    function CalendarModule({ reservations, selectedDate, setSelectedDate }) {
+    function CalendarModule({ reservations, selectedDate, setSelectedDate, setActiveTab }) {
+      const [viewMode, setViewMode] = useState('weekly');
+
+      const baseDate = useMemo(() => {
+        const parsed = new Date(`${selectedDate}T12:00:00`);
+        return Number.isNaN(parsed.getTime()) ? new Date() : parsed;
+      }, [selectedDate]);
+
+      const weekDays = useMemo(() => {
+        const dayOfWeek = (baseDate.getDay() + 6) % 7;
+        const monday = new Date(baseDate);
+        monday.setDate(baseDate.getDate() - dayOfWeek);
+
+        return Array.from({ length: 7 }, (_, idx) => {
+          const current = new Date(monday);
+          current.setDate(monday.getDate() + idx);
+          const yyyy = current.getFullYear();
+          const mm = String(current.getMonth() + 1).padStart(2, '0');
+          const dd = String(current.getDate()).padStart(2, '0');
+          const isoDate = `${yyyy}-${mm}-${dd}`;
+          return {
+            isoDate,
+            label: current.toLocaleDateString('es-VE', { weekday: 'short', day: '2-digit', month: 'short' }),
+            dayReservations: reservations.filter(r => r.date === isoDate && r.status !== 'Cancelada')
+          };
+        });
+      }, [baseDate, reservations]);
+
+      const monthCells = useMemo(() => {
+        const year = baseDate.getFullYear();
+        const month = baseDate.getMonth();
+        const firstDayIndex = (new Date(year, month, 1).getDay() + 6) % 7;
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        const cells = [];
+
+        for (let i = 0; i < firstDayIndex; i++) cells.push(null);
+        for (let day = 1; day <= daysInMonth; day++) {
+          const mm = String(month + 1).padStart(2, '0');
+          const dd = String(day).padStart(2, '0');
+          const isoDate = `${year}-${mm}-${dd}`;
+          cells.push({
+            day,
+            isoDate,
+            dayReservations: reservations.filter(r => r.date === isoDate && r.status !== 'Cancelada')
+          });
+        }
+        return cells;
+      }, [baseDate, reservations]);
+
+      const dailyReservations = useMemo(() => {
+        return reservations
+          .filter(r => r.date === selectedDate && r.status !== 'Cancelada')
+          .sort((a, b) => timeToMinutes(a.startTime) - timeToMinutes(b.startTime));
+      }, [reservations, selectedDate]);
+
+      const shiftDate = (delta) => {
+        if (viewMode === 'monthly') {
+          const nextMonth = new Date(baseDate.getFullYear(), baseDate.getMonth() + delta, 1);
+          const yyyy = nextMonth.getFullYear();
+          const mm = String(nextMonth.getMonth() + 1).padStart(2, '0');
+          const dd = String(Math.min(baseDate.getDate(), new Date(yyyy, nextMonth.getMonth() + 1, 0).getDate())).padStart(2, '0');
+          setSelectedDate(`${yyyy}-${mm}-${dd}`);
+          return;
+        }
+
+        const next = new Date(baseDate);
+        next.setDate(baseDate.getDate() + delta);
+        const yyyy = next.getFullYear();
+        const mm = String(next.getMonth() + 1).padStart(2, '0');
+        const dd = String(next.getDate()).padStart(2, '0');
+        setSelectedDate(`${yyyy}-${mm}-${dd}`);
+      };
+
+      const viewTitle = useMemo(() => {
+        if (viewMode === 'daily') return 'Vista Diaria';
+        if (viewMode === 'weekly') return 'Vista Semanal';
+        return `Vista Mensual (${baseDate.toLocaleDateString('es-VE', { month: 'long', year: 'numeric' })})`;
+      }, [viewMode, baseDate]);
+
       return (
-        <div className="bg-white border rounded-2xl p-6 shadow-sm space-y-4">
-          <h2 className="text-sm font-bold text-blue-900 border-b pb-2">Vista General de Calendario</h2>
-          <div className="space-y-2">
-            {reservations.map(r => (
-              <div key={r.id} className="p-3 bg-blue-50 border border-blue-200 rounded-xl text-xs flex justify-between font-semibold">
-                <span>{r.date} - {r.startTime} | {r.clientName}</span>
-                <span className="text-blue-700 font-bold">{r.guests} pers.</span>
+        <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+            <div>
+              <h2 className="text-sm font-bold text-blue-900 flex items-center space-x-2">
+                <IconCalendar className="w-4 h-4 text-blue-600" />
+                <span>Calendario de Reservas ({viewTitle})</span>
+              </h2>
+              <p className="text-xs text-slate-500 mt-0.5">Fecha activa: {selectedDate}</p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <div className="inline-flex bg-blue-50 p-1 rounded-xl border border-blue-200">
+                <button
+                  type="button"
+                  onClick={() => setViewMode('daily')}
+                  className={`px-3 py-1.5 rounded-lg font-bold transition-all ${
+                    viewMode === 'daily' ? 'bg-blue-700 text-white shadow-sm' : 'text-blue-800 hover:bg-blue-100'
+                  }`}
+                >
+                  Diario
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode('weekly')}
+                  className={`px-3 py-1.5 rounded-lg font-bold transition-all ${
+                    viewMode === 'weekly' ? 'bg-blue-700 text-white shadow-sm' : 'text-blue-800 hover:bg-blue-100'
+                  }`}
+                >
+                  Semanal
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode('monthly')}
+                  className={`px-3 py-1.5 rounded-lg font-bold transition-all ${
+                    viewMode === 'monthly' ? 'bg-blue-700 text-white shadow-sm' : 'text-blue-800 hover:bg-blue-100'
+                  }`}
+                >
+                  Mensual
+                </button>
               </div>
-            ))}
+
+              <button
+                type="button"
+                onClick={() => shiftDate(viewMode === 'daily' ? -1 : viewMode === 'weekly' ? -7 : -1)}
+                className="p-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700"
+              >
+                <IconChevronLeft className="w-4 h-4" />
+              </button>
+
+              <input
+                type="date"
+                value={selectedDate}
+                onChange={e => e.target.value && setSelectedDate(e.target.value)}
+                className="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 font-bold text-blue-900"
+              />
+
+              <button
+                type="button"
+                onClick={() => shiftDate(viewMode === 'daily' ? 1 : viewMode === 'weekly' ? 7 : 1)}
+                className="p-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700"
+              >
+                <IconChevronRight className="w-4 h-4" />
+              </button>
+            </div>
           </div>
+
+          {viewMode === 'daily' && (
+            <div className="space-y-3">
+              {dailyReservations.length === 0 ? (
+                <div className="text-center py-10 bg-slate-50 rounded-xl border border-dashed border-slate-200 text-xs text-slate-400">
+                  No hay reservas programadas para el día {selectedDate}.
+                </div>
+              ) : (
+                dailyReservations.map(res => {
+                  const totalEvento = (Number(res.guests) || 0) * (Number(res.perPersonAmount) || 0) * 1.10;
+                  return (
+                    <div
+                      key={res.id}
+                      onClick={() => {
+                        setSelectedDate(res.date);
+                        setActiveTab('reservations');
+                      }}
+                      className="p-4 rounded-xl border border-blue-200 bg-blue-50/50 hover:bg-blue-50 cursor-pointer flex flex-wrap items-center justify-between gap-3 text-xs"
+                    >
+                      <div>
+                        <div className="font-bold text-blue-900 text-sm">{res.startTime} - {res.endTime} • {res.clientName}</div>
+                        <div className="text-slate-600 mt-0.5">{res.guests} comensales • Tel: {res.clientPhone}</div>
+                      </div>
+                      <div className="text-right">
+                        <span className="inline-block px-2.5 py-1 rounded-full font-bold bg-blue-700 text-white">
+                          ${totalEvento.toFixed(2)}
+                        </span>
+                        <div className="text-[11px] text-slate-500 mt-1">{res.status}</div>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          )}
+
+          {viewMode === 'weekly' && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-3 text-xs">
+              {weekDays.map(day => {
+                const isSelected = day.isoDate === selectedDate;
+                return (
+                  <div
+                    key={day.isoDate}
+                    onClick={() => setSelectedDate(day.isoDate)}
+                    className={`rounded-xl border p-3 min-h-[190px] cursor-pointer transition-all flex flex-col justify-between ${
+                      isSelected
+                        ? 'bg-blue-50/80 border-blue-500 ring-2 ring-blue-200'
+                        : 'bg-slate-50 border-slate-200 hover:border-blue-300'
+                    }`}
+                  >
+                    <div>
+                      <div className="flex items-center justify-between border-b border-slate-200 pb-1.5 mb-2">
+                        <span className="font-bold text-blue-900 capitalize">{day.label}</span>
+                        <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-blue-700 text-white font-bold">
+                          {day.dayReservations.length}
+                        </span>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        {day.dayReservations.map(r => (
+                          <div
+                            key={r.id}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSelectedDate(r.date);
+                              setActiveTab('reservations');
+                            }}
+                            className="p-2 rounded-lg bg-white border border-blue-200 shadow-2xs hover:border-blue-400"
+                          >
+                            <div className="font-bold text-blue-800">{r.startTime} - {r.endTime}</div>
+                            <div className="font-semibold text-slate-800 truncate">{r.clientName}</div>
+                            <div className="text-[10px] text-slate-500">{r.guests} pers.</div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="text-[10px] text-blue-700 font-semibold pt-2">
+                      {day.isoDate}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {viewMode === 'monthly' && (
+            <div className="space-y-2 text-xs">
+              <div className="grid grid-cols-7 gap-2 text-center font-bold text-slate-500 pb-1">
+                {['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'].map(d => (
+                  <div key={d}>{d}</div>
+                ))}
+              </div>
+              <div className="grid grid-cols-7 gap-2">
+                {monthCells.map((cell, idx) => {
+                  if (!cell) return <div key={`m-empty-${idx}`} className="min-h-[96px] rounded-xl bg-slate-50/50 border border-slate-100" />;
+                  const isSelected = cell.isoDate === selectedDate;
+                  return (
+                    <div
+                      key={cell.isoDate}
+                      onClick={() => setSelectedDate(cell.isoDate)}
+                      className={`min-h-[96px] rounded-xl border p-2 cursor-pointer transition-all flex flex-col justify-between ${
+                        isSelected
+                          ? 'bg-blue-50 border-blue-600 ring-2 ring-blue-200'
+                          : 'bg-white border-slate-200 hover:border-blue-300'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className={`font-bold ${isSelected ? 'text-blue-800' : 'text-slate-700'}`}>{cell.day}</span>
+                        {cell.dayReservations.length > 0 && (
+                          <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-blue-700 text-white font-bold">
+                            {cell.dayReservations.length}
+                          </span>
+                        )}
+                      </div>
+                      <div className="space-y-1 mt-1">
+                        {cell.dayReservations.slice(0, 2).map(r => (
+                          <div
+                            key={r.id}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSelectedDate(r.date);
+                              setActiveTab('reservations');
+                            }}
+                            className="text-[10px] px-1.5 py-0.5 rounded bg-blue-100 text-blue-900 font-semibold truncate"
+                          >
+                            {r.startTime} {r.clientName}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
       );
     }
 
-    // --- MÓDULO 5: AJUSTES BCV ---
-    function SettingsModule({ company, setCompany, showNotify, syncBCVRate }) {
+    function SettingsModule({ company, setCompany, showNotify, syncBCVRate, isSyncingBCV }) {
+      const [formData, setFormData] = useState(company);
+
+      useEffect(() => {
+        setFormData(prev => ({ ...prev, bcvRate: company.bcvRate }));
+      }, [company.bcvRate]);
+
+      const handleSave = (e) => {
+        e.preventDefault();
+        setCompany(formData);
+        showNotify("Ajustes y Tasa BCV actualizados correctamente");
+      };
+
       return (
-        <div className="max-w-xl mx-auto bg-white border rounded-2xl p-6 shadow-sm space-y-4 text-xs">
-          <h2 className="text-sm font-bold text-blue-900 border-b pb-2">Ajustes Tasa BCV</h2>
-          <div className="bg-blue-50 p-4 rounded-xl space-y-2">
-            <label className="block text-blue-900 font-bold">Tasa Oficial BCV (Bs. / USD)</label>
-            <input type="number" step="0.01" value={company.bcvRate} onChange={e => setCompany({ ...company, bcvRate: parseFloat(e.target.value) || 0 })} className="w-full p-2 border rounded font-bold text-sm bg-white" />
-            <button onClick={() => syncBCVRate(false)} className="w-full py-2 bg-blue-700 text-white rounded font-bold">Sincronizar BCV Ahora</button>
-          </div>
+        <div className="max-w-2xl mx-auto bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
+          <h2 className="text-sm font-bold text-blue-900 border-b border-slate-100 pb-3 flex items-center space-x-2">
+            <IconSettings className="w-4 h-4 text-blue-600" />
+            <span>Configuración de Empresa y Tasa BCV</span>
+          </h2>
+
+          <form onSubmit={handleSave} className="space-y-4 text-xs">
+            <div className="bg-blue-50 p-4 rounded-xl border border-blue-200 space-y-2">
+              <label className="block text-blue-900 font-bold">Tasa BCV del Día (Bs. / USD)</label>
+              <div className="flex flex-wrap gap-2">
+                <input 
+                  type="number" 
+                  step="0.01"
+                  value={formData.bcvRate}
+                  onChange={e => setFormData({ ...formData, bcvRate: parseFloat(e.target.value) || 0 })}
+                  className="flex-1 min-w-[140px] bg-white border border-blue-300 rounded-lg p-2 text-blue-900 font-bold text-sm"
+                />
+                <button
+                  type="button"
+                  onClick={() => syncBCVRate(false)}
+                  className="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-bold flex items-center space-x-1"
+                >
+                  <IconRefreshCw className={`w-3.5 h-3.5 ${isSyncingBCV ? 'animate-spin' : ''}`} />
+                  <span>Sincronizar BCV</span>
+                </button>
+                <a 
+                  href="https://www.bcv.org.ve" 
+                  target="_blank" 
+                  rel="noreferrer"
+                  className="px-4 py-2 bg-blue-700 hover:bg-blue-800 text-white rounded-lg font-bold flex items-center space-x-1 whitespace-nowrap"
+                >
+                  <span>Ver BCV Oficial</span>
+                  <IconExternalLink className="w-3.5 h-3.5" />
+                </a>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-slate-600 font-semibold mb-1">Nombre Comercial</label>
+                <input 
+                  type="text" 
+                  value={formData.name}
+                  onChange={e => setFormData({ ...formData, name: e.target.value })}
+                  className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2"
+                />
+              </div>
+              <div>
+                <label className="block text-slate-600 font-semibold mb-1">RIF Empresa</label>
+                <input 
+                  type="text" 
+                  value={formData.rif}
+                  onChange={e => setFormData({ ...formData, rif: e.target.value })}
+                  className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-slate-600 font-semibold mb-1">Dirección Física</label>
+              <input 
+                type="text" 
+                value={formData.address}
+                onChange={e => setFormData({ ...formData, address: e.target.value })}
+                className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2"
+              />
+            </div>
+
+            <button
+              type="submit"
+              className="w-full py-2.5 bg-blue-700 hover:bg-blue-800 text-white font-bold rounded-xl shadow-sm"
+            >
+              Guardar Cambios
+            </button>
+          </form>
         </div>
       );
     }
 
-    ReactDOM.render(<App />, document.getElementById('root'));
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
   </script>
 </body>
 </html>
